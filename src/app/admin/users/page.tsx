@@ -37,8 +37,8 @@ export default async function AdminUsersPage() {
         </Link>
         <div className="rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-sm text-red-300">
           Could not load users: {error.message}. Run migration{" "}
-          <code className="text-red-200">010_admin_user_management.sql</code> in
-          Supabase SQL Editor.
+          <code className="text-red-200">031_admin_list_users_email_confirmed.sql</code>{" "}
+          in Supabase SQL Editor.
         </div>
       </div>
     );

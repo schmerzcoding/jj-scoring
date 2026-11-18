@@ -7,6 +7,7 @@ export type AdminUserRow = {
   full_name: string;
   role: UserRole;
   created_at: string;
+  email_confirmed?: boolean;
 };
 
 /** Add new assignable roles here — they appear in the admin user role dropdown. */

@@ -41,6 +41,7 @@ export function RegistrationsPanel({
   const [rejectError, setRejectError] = useState("");
   const [rejectLoading, setRejectLoading] = useState(false);
   const [clearingId, setClearingId] = useState<string | null>(null);
+  const [confirmingPaymentId, setConfirmingPaymentId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!rejectTarget) return;
@@ -125,6 +126,34 @@ export function RegistrationsPanel({
     }
   }
 
+  async function confirmOfflinePayment(reg: RegistrationWithProfile) {
+    const name = reg.display_name ?? reg.profile?.full_name ?? "this participant";
+    const message = `Mark ${name} as paid / confirmed?\n\nUse this when they paid you directly instead of through the platform. They will get a Pass ID and QR like any other paid competitor.`;
+
+    if (!window.confirm(message)) return;
+
+    setConfirmingPaymentId(reg.id);
+
+    try {
+      const response = await fetch("/api/registrations/confirm-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationId: reg.id }),
+      });
+
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+
+      if (!response.ok || !data.ok) {
+        window.alert(data.error ?? "Could not confirm payment.");
+        return;
+      }
+
+      router.refresh();
+    } finally {
+      setConfirmingPaymentId(null);
+    }
+  }
+
   function removeFromCompetition(reg: RegistrationWithProfile) {
     const name = reg.display_name ?? reg.profile?.full_name ?? "this participant";
     const confirmed = paidUserIdSet.has(reg.user_id);
@@ -206,8 +235,10 @@ export function RegistrationsPanel({
                     clearingId={clearingId}
                     onApprove={() => void updateStatus(reg.id, "approved")}
                     onReject={() => openRejectModal(reg)}
+                    onConfirmPayment={() => void confirmOfflinePayment(reg)}
                     onRemove={() => removeFromCompetition(reg)}
                     onClear={() => void clearWithdrawnRegistration(reg)}
+                    confirmingPaymentId={confirmingPaymentId}
                   />
                 ))}
               </div>
@@ -226,6 +257,8 @@ export function RegistrationsPanel({
                     paidUserIdSet={paidUserIdSet}
                     readOnly={readOnly}
                     onRemove={removeFromCompetition}
+                    onConfirmPayment={confirmOfflinePayment}
+                    confirmingPaymentId={confirmingPaymentId}
                   />
                   <ApprovedRoleColumn
                     label="Followers"
@@ -234,6 +267,8 @@ export function RegistrationsPanel({
                     paidUserIdSet={paidUserIdSet}
                     readOnly={readOnly}
                     onRemove={removeFromCompetition}
+                    onConfirmPayment={confirmOfflinePayment}
+                    confirmingPaymentId={confirmingPaymentId}
                   />
                 </div>
               </div>
@@ -331,6 +366,8 @@ function RegistrationRow({
   onReject,
   onRemove,
   onClear,
+  onConfirmPayment,
+  confirmingPaymentId = null,
   compact = false,
 }: {
   reg: RegistrationWithProfile;
@@ -343,6 +380,8 @@ function RegistrationRow({
   onReject?: () => void;
   onRemove?: () => void;
   onClear?: () => void;
+  onConfirmPayment?: () => void;
+  confirmingPaymentId?: string | null;
   compact?: boolean;
 }) {
   const isConfirmed = reg.status === "approved" && (!requiresPayment || hasPaid);
@@ -399,6 +438,20 @@ function RegistrationRow({
             </Button>
           </>
         )}
+        {!readOnly &&
+          requiresPayment &&
+          reg.status === "approved" &&
+          !hasPaid && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="flex-1 sm:flex-none"
+              loading={confirmingPaymentId === reg.id}
+              onClick={onConfirmPayment}
+            >
+              Mark paid
+            </Button>
+          )}
         {!readOnly && reg.status === "approved" && (
           <Button
             size="sm"
@@ -432,6 +485,8 @@ function ApprovedRoleColumn({
   paidUserIdSet,
   readOnly,
   onRemove,
+  onConfirmPayment,
+  confirmingPaymentId = null,
 }: {
   label: string;
   registrations: RegistrationWithProfile[];
@@ -439,6 +494,8 @@ function ApprovedRoleColumn({
   paidUserIdSet: Set<string>;
   readOnly: boolean;
   onRemove: (reg: RegistrationWithProfile) => void;
+  onConfirmPayment: (reg: RegistrationWithProfile) => void;
+  confirmingPaymentId?: string | null;
 }) {
   return (
     <div className="rounded-xl border border-border bg-surface-raised/40 p-3">
@@ -461,6 +518,8 @@ function ApprovedRoleColumn({
               readOnly={readOnly}
               compact
               onRemove={() => onRemove(reg)}
+              onConfirmPayment={() => onConfirmPayment(reg)}
+              confirmingPaymentId={confirmingPaymentId}
             />
           ))}
         </div>

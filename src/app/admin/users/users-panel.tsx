@@ -30,6 +30,7 @@ export function UsersPanel({
   const [users, setUsers] = useState(initialUsers);
   const [pendingRole, setPendingRole] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmingEmailId, setConfirmingEmailId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminUserRow | null>(null);
   const [error, setError] = useState("");
 
@@ -78,6 +79,34 @@ export function UsersPanel({
     router.refresh();
   }
 
+  async function confirmEmail(user: AdminUserRow) {
+    setError("");
+    setConfirmingEmailId(user.id);
+
+    try {
+      const response = await fetch("/api/admin/users/confirm-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id }),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+
+      if (!response.ok || !data.ok) {
+        setError(data.error ?? "Could not confirm email.");
+        return;
+      }
+
+      setUsers((prev) =>
+        prev.map((entry) =>
+          entry.id === user.id ? { ...entry, email_confirmed: true } : entry
+        )
+      );
+      router.refresh();
+    } finally {
+      setConfirmingEmailId(null);
+    }
+  }
+
   if (users.length === 0) {
     return (
       <EmptyState
@@ -108,7 +137,11 @@ export function UsersPanel({
           {users.map((user) => {
             const isProtectedStaff =
               user.role === "admin" || user.role === "pseudo_admin";
-            const busy = pendingRole === user.id || deletingId === user.id;
+            const busy =
+              pendingRole === user.id ||
+              deletingId === user.id ||
+              confirmingEmailId === user.id;
+            const emailUnverified = user.email_confirmed === false;
 
             return (
               <div
@@ -133,11 +166,28 @@ export function UsersPanel({
                     >
                       {roleLabel(user.role)}
                     </span>
+                    {emailUnverified && (
+                      <span className="rounded-full bg-amber-950/60 px-2 py-0.5 text-xs font-medium text-amber-200 ring-1 ring-amber-800/50">
+                        Email unverified
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 truncate text-sm text-muted">{user.email}</p>
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                  {!readOnly && emailUnverified && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={confirmingEmailId === user.id}
+                      disabled={busy}
+                      onClick={() => void confirmEmail(user)}
+                      className="sm:mb-0.5"
+                    >
+                      Confirm email
+                    </Button>
+                  )}
                   {!readOnly && !isProtectedStaff && (
                     <Select
                       label="Role"
