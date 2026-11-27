@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient, fromTable } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { Leaderboard } from "@/components/leaderboard";
 import { completeRound, fetchLeaderboardForRound } from "@/lib/round-actions";
 import { scoringFormatLabel } from "@/lib/scoring-formats";
+import { isFinalRoundName } from "@/lib/rounds";
+import { cn } from "@/lib/utils";
 import type { LeaderboardEntry, ParticipantRow } from "@/lib/leaderboard";
 import type { Round, RoundScoringFormat } from "@/types/database";
 
@@ -33,21 +35,27 @@ export function RoundsPanel({
   const [loading, setLoading] = useState(false);
   const [leaderboards, setLeaderboards] = useState<Record<string, LeaderboardEntry[]>>({});
   const [loadingBoard, setLoadingBoard] = useState<string | null>(null);
+  const [previewRoundId, setPreviewRoundId] = useState<string | null>(null);
 
   async function addRound(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
     setLoading(true);
 
+    const trimmedName = name.trim();
+    const isFinal = isFinalRoundName(trimmedName);
     const supabase = createClient();
     await fromTable(supabase, "rounds").insert({
       competition_id: competitionId,
-      name: name.trim(),
+      name: trimmedName,
       order_index: rounds.length,
       role_type: roleType,
       scoring_format: scoringFormat,
       status: "pending",
       leaderboard_published: false,
+      ...(isFinal
+        ? { max_advance_leaders: null, max_advance_followers: null }
+        : {}),
     });
 
     setName("");
@@ -100,7 +108,10 @@ export function RoundsPanel({
 
   async function handleCompleteRound(round: Round) {
     setLoading(true);
-    const result = await completeRound(round, rounds, participants);
+    const roundToComplete = isFinalRoundName(round.name)
+      ? { ...round, max_advance_leaders: null, max_advance_followers: null }
+      : round;
+    const result = await completeRound(roundToComplete, rounds, participants);
     setLoading(false);
 
     if (result.error) {
@@ -114,15 +125,27 @@ export function RoundsPanel({
   async function loadLeaderboard(round: Round) {
     setLoadingBoard(round.id);
     const supabase = createClient();
+    const liveRound =
+      round.status === "completed"
+        ? { ...round, status: "active" as const }
+        : round;
     const entries = await fetchLeaderboardForRound(
       supabase,
-      round,
+      liveRound,
       rounds,
       participants
     );
     setLeaderboards((prev) => ({ ...prev, [round.id]: entries }));
     setLoadingBoard(null);
+    return entries;
   }
+
+  async function previewLeaderboard(round: Round) {
+    await loadLeaderboard(round);
+    setPreviewRoundId(round.id);
+  }
+
+  const previewRound = rounds.find((round) => round.id === previewRoundId) ?? null;
 
   return (
     <Card title="Rounds" description="Manage phases, advancement, and leaderboards">
@@ -138,7 +161,8 @@ export function RoundsPanel({
               onComplete={() => handleCompleteRound(round)}
               onSaveAdvance={saveAdvanceSettings}
               onTogglePublish={togglePublish}
-              onLoadLeaderboard={() => loadLeaderboard(round)}
+              onLoadLeaderboard={() => void loadLeaderboard(round)}
+              onPreviewLeaderboard={() => void previewLeaderboard(round)}
               busy={loading}
               readOnly={readOnly}
             />
@@ -189,6 +213,14 @@ export function RoundsPanel({
         </Button>
       </form>
       )}
+
+      {previewRound && (
+        <LeaderboardPreviewModal
+          round={previewRound}
+          entries={leaderboards[previewRound.id] ?? []}
+          onClose={() => setPreviewRoundId(null)}
+        />
+      )}
     </Card>
   );
 }
@@ -202,6 +234,7 @@ function RoundRow({
   onSaveAdvance,
   onTogglePublish,
   onLoadLeaderboard,
+  onPreviewLeaderboard,
   busy,
   readOnly = false,
 }: {
@@ -213,9 +246,11 @@ function RoundRow({
   onSaveAdvance: (round: Round, leaders: string, followers: string) => void;
   onTogglePublish: (round: Round, published: boolean) => void;
   onLoadLeaderboard: () => void;
+  onPreviewLeaderboard: () => void;
   busy: boolean;
   readOnly?: boolean;
 }) {
+  const isFinal = isFinalRoundName(round.name);
   const [maxLeaders, setMaxLeaders] = useState(
     round.max_advance_leaders?.toString() ?? ""
   );
@@ -234,6 +269,11 @@ function RoundRow({
           <span className="ml-2 text-xs text-muted-foreground">
             {scoringFormatLabel(round.scoring_format ?? "placement")}
           </span>
+          {isFinal && (
+            <span className="ml-2 text-xs font-medium text-muted">
+              Last round — no advancement
+            </span>
+          )}
           {round.leaderboard_published && (
             <span className="ml-2 text-xs font-medium text-emerald-400">
               Leaderboard published
@@ -249,44 +289,56 @@ function RoundRow({
           )}
           {!readOnly && round.status === "active" && (
             <Button size="sm" variant="secondary" onClick={onComplete} disabled={busy}>
-              Complete & calculate advancement
+              {isFinal ? "Complete scoring" : "Complete & calculate advancement"}
             </Button>
           )}
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <Input
-          label="Leaders advancing"
-          type="number"
-          min="0"
-          placeholder="e.g. 30"
-          value={maxLeaders}
-          onChange={(e) => setMaxLeaders(e.target.value)}
-          className="w-36"
-          disabled={readOnly}
-        />
-        <Input
-          label="Followers advancing"
-          type="number"
-          min="0"
-          placeholder="e.g. 30"
-          value={maxFollowers}
-          onChange={(e) => setMaxFollowers(e.target.value)}
-          className="w-36"
-          disabled={readOnly}
-        />
-        {!readOnly && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => onSaveAdvance(round, maxLeaders, maxFollowers)}
-          >
-            Save advancement
-          </Button>
+        {!isFinal && (
+          <>
+            <Input
+              label="Leaders advancing"
+              type="number"
+              min="0"
+              placeholder="e.g. 30"
+              value={maxLeaders}
+              onChange={(e) => setMaxLeaders(e.target.value)}
+              className="w-36"
+              disabled={readOnly}
+            />
+            <Input
+              label="Followers advancing"
+              type="number"
+              min="0"
+              placeholder="e.g. 30"
+              value={maxFollowers}
+              onChange={(e) => setMaxFollowers(e.target.value)}
+              className="w-36"
+              disabled={readOnly}
+            />
+            {!readOnly && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onSaveAdvance(round, maxLeaders, maxFollowers)}
+              >
+                Save advancement
+              </Button>
+            )}
+          </>
         )}
         <Button size="sm" variant="ghost" onClick={onLoadLeaderboard} loading={loadingBoard}>
           {loadingBoard ? "Loading..." : "Show leaderboard"}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={onPreviewLeaderboard}
+          loading={loadingBoard}
+        >
+          Preview leaderboard
         </Button>
         {round.status === "completed" && (
           readOnly ? (
@@ -314,11 +366,114 @@ function RoundRow({
           <Leaderboard
             title={`${round.name} — Leaderboard`}
             entries={entries}
-            showAdvanced={round.status === "completed"}
+            showAdvanced={round.status === "completed" && !isFinal}
             scoringFormat={round.scoring_format ?? "placement"}
           />
         </div>
       )}
+    </div>
+  );
+}
+
+function leaderboardCompleteness(entries: LeaderboardEntry[]) {
+  if (entries.length === 0) {
+    return { missingScores: true, uneven: false, minJudges: 0, maxJudges: 0 };
+  }
+  const counts = entries.map((entry) => entry.judgeCount);
+  const minJudges = Math.min(...counts);
+  const maxJudges = Math.max(...counts);
+  return {
+    missingScores: minJudges === 0,
+    uneven: minJudges !== maxJudges,
+    minJudges,
+    maxJudges,
+  };
+}
+
+function LeaderboardPreviewModal({
+  round,
+  entries,
+  onClose,
+}: {
+  round: Round;
+  entries: LeaderboardEntry[];
+  onClose: () => void;
+}) {
+  const isFinal = isFinalRoundName(round.name);
+  const completeness = leaderboardCompleteness(entries);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.addEventListener("keydown", handleEscape);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-border bg-surface-overlay p-6 shadow-2xl shadow-black/50"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preview-leaderboard-title"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-300">
+              Preview — not public
+            </p>
+            <h3
+              id="preview-leaderboard-title"
+              className="mt-1 text-lg font-semibold text-foreground"
+            >
+              {round.name} leaderboard preview
+            </h3>
+            <p className="mt-1 text-sm text-muted">
+              {round.leaderboard_published
+                ? "This round is already published. Uncheck “Publish leaderboard publicly” to hide it."
+                : "Only staff can see this. Publish it when the scores look correct."}
+            </p>
+          </div>
+          <Button size="sm" variant="ghost" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+
+        {(completeness.missingScores || completeness.uneven) && (
+          <div
+            className={cn(
+              "mt-4 rounded-xl border p-3 text-sm",
+              completeness.missingScores
+                ? "border-amber-800/50 bg-amber-950/40 text-amber-200"
+                : "border-sky-800/50 bg-sky-950/40 text-sky-100"
+            )}
+          >
+            {completeness.missingScores
+              ? "Some competitors have no scores yet. Wait for all judges before publishing."
+              : `Score coverage is uneven (${completeness.minJudges}–${completeness.maxJudges} judges per competitor). Check for missing votes.`}
+          </div>
+        )}
+
+        <div className="mt-4">
+          <Leaderboard
+            title={`${round.name} — Preview`}
+            entries={entries}
+            showAdvanced={round.status === "completed" && !isFinal}
+            scoringFormat={round.scoring_format ?? "placement"}
+            emptyMessage="No scores yet for this round."
+          />
+        </div>
+      </div>
     </div>
   );
 }

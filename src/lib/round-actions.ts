@@ -178,7 +178,7 @@ export async function completeRound(
   }
 
   await fromTable(supabase, "rounds")
-    .update({ status: "completed", leaderboard_published: true })
+    .update({ status: "completed", leaderboard_published: false })
     .eq("id", round.id);
 
   return {
