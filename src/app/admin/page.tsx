@@ -76,6 +76,9 @@ export default async function AdminDashboard() {
           <Link href="/admin/sales">
             <Button variant="secondary">Ticket sales</Button>
           </Link>
+          <Link href="/admin/passes">
+            <Button variant="secondary">Issue passes</Button>
+          </Link>
           <Link href="/admin/users">
             <Button variant="secondary">Users</Button>
           </Link>

@@ -14,14 +14,21 @@ const CONFIRMABLE_PASS_TYPES = new Set([
   "standard",
 ]);
 
+export type PurchaseNotifyResult = {
+  sent: boolean;
+  error?: string;
+};
+
 export async function notifyTicketPurchaseConfirmations(
   purchaseIds: string[],
   request?: Request
-): Promise<void> {
-  if (purchaseIds.length === 0) return;
+): Promise<PurchaseNotifyResult> {
+  if (purchaseIds.length === 0) return { sent: false };
 
   const admin = createAdminClient();
   const siteUrl = getSiteUrl(request);
+  let sent = false;
+  let lastError: string | undefined;
 
   const { data: purchases, error } = await admin
     .from("ticket_purchases")
@@ -30,13 +37,15 @@ export async function notifyTicketPurchaseConfirmations(
     .eq("status", "paid")
     .is("purchase_confirmation_sent_at", null);
 
-  if (error || !purchases?.length) return;
+  if (error || !purchases?.length) {
+    return { sent: false, error: error?.message };
+  }
 
   const eligiblePurchases = purchases.filter((purchase) =>
     CONFIRMABLE_PASS_TYPES.has(purchase.pass_type)
   );
 
-  if (eligiblePurchases.length === 0) return;
+  if (eligiblePurchases.length === 0) return { sent: false };
 
   const purchasesByUser = new Map<string, typeof eligiblePurchases>();
   for (const purchase of eligiblePurchases) {
@@ -53,6 +62,7 @@ export async function notifyTicketPurchaseConfirmations(
     const recipientEmail = authUser?.user?.email;
     if (authError || !recipientEmail) {
       console.warn("Purchase confirmation email skipped: user email not found.", userId);
+      lastError = "Could not find an email address for this user.";
       continue;
     }
 
@@ -131,13 +141,12 @@ export async function notifyTicketPurchaseConfirmations(
       });
 
       if (!emailResult.ok) {
-        console.error(
-          "Purchase confirmation email failed:",
-          getBrevoEmailFailureMessage(emailResult)
-        );
+        lastError = getBrevoEmailFailureMessage(emailResult);
+        console.error("Purchase confirmation email failed:", lastError);
         continue;
       }
 
+      sent = true;
       const sentIds = eventPurchases.map((purchase) => purchase.id);
       await admin
         .from("ticket_purchases")
@@ -146,4 +155,6 @@ export async function notifyTicketPurchaseConfirmations(
         .is("purchase_confirmation_sent_at", null);
     }
   }
+
+  return { sent, error: sent ? undefined : lastError };
 }

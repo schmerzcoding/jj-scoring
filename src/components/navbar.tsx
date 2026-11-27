@@ -64,7 +64,8 @@ export async function Navbar() {
   if (user && hasAdminPanelAccess(profile?.role)) {
     mobileNavItems.push(
       { kind: "link", href: "/admin", label: "Admin" },
-      { kind: "link", href: "/admin/sales", label: "Sales" }
+      { kind: "link", href: "/admin/sales", label: "Sales" },
+      { kind: "link", href: "/admin/passes", label: "Issue passes" }
     );
   }
 
@@ -123,6 +124,9 @@ export async function Navbar() {
               </Link>
               <Link href="/admin/sales" className={navLinkClass}>
                 Sales
+              </Link>
+              <Link href="/admin/passes" className={navLinkClass}>
+                Passes
               </Link>
             </>
           )}
