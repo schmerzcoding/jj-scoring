@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, RegistrationRole, TicketPassType } from "@/types/database";
+import type {
+  Database,
+  RegistrationRole,
+  TicketPassType,
+  TicketPaymentMethod,
+} from "@/types/database";
 
 type AppSupabase = SupabaseClient<Database>;
 
@@ -15,6 +20,8 @@ export type PaidPassPurchaseRow = {
   userId: string | null;
   fullName: string;
   avatarUrl: string | null;
+  paymentMethod: TicketPaymentMethod;
+  isWalkIn: boolean;
 };
 
 export async function fetchPaidPassPurchases(
@@ -36,7 +43,7 @@ export async function fetchPaidPassPurchases(
   let purchasesQuery = supabase
     .from("ticket_purchases")
     .select(
-      "id, competition_id, user_id, role, pass_type, amount_cents, pass_code, purchased_at"
+      "id, competition_id, user_id, role, pass_type, amount_cents, pass_code, purchased_at, payment_method, is_walk_in"
     )
     .eq("status", "paid")
     .order("purchased_at", { ascending: false });
@@ -75,8 +82,12 @@ export async function fetchPaidPassPurchases(
       competitionId: purchase.competition_id,
       competitionName: competitionById.get(purchase.competition_id) ?? "Unknown event",
       userId: purchase.user_id,
-      fullName: profile?.full_name ?? "Unknown buyer",
+      fullName: purchase.is_walk_in
+        ? "Walk-in"
+        : (profile?.full_name ?? "Unknown buyer"),
       avatarUrl: profile?.avatar_url ?? null,
+      paymentMethod: purchase.payment_method,
+      isWalkIn: purchase.is_walk_in,
     };
   });
 }

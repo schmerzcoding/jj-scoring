@@ -9,6 +9,7 @@ import { isWaddleCupPromoVisible, waddleCupLandingPath } from "@/lib/waddle-cup"
 import { ButtonLink } from "@/components/ui/button";
 import { NavbarShell } from "@/components/navbar-shell";
 import { hasAdminPanelAccess } from "@/lib/admin-access";
+import { skipsDancerProfile } from "@/lib/auth";
 import { UserMenu, type UserMenuItem } from "./user-menu";
 
 export async function Navbar() {
@@ -32,7 +33,7 @@ export async function Navbar() {
 
   const userMenuItems: UserMenuItem[] = [];
 
-  if (profile && !hasAdminPanelAccess(profile.role)) {
+  if (profile && !skipsDancerProfile(profile.role)) {
     userMenuItems.push({
       href: profile.profile_completed ? "/profile" : "/profile/setup",
       label: profile.profile_completed ? "Profile" : "Complete profile",
@@ -80,8 +81,12 @@ export async function Navbar() {
     );
   }
 
+  if (user && profile?.role === "assistant") {
+    mobileNavItems.push({ kind: "link", href: "/assistant", label: "Reception" });
+  }
+
   if (user) {
-    if (profile && !hasAdminPanelAccess(profile.role)) {
+    if (profile && !skipsDancerProfile(profile.role)) {
       mobileNavItems.push({
         kind: "link",
         href: profile.profile_completed ? "/profile" : "/profile/setup",
@@ -146,6 +151,12 @@ export async function Navbar() {
                 Sales
               </Link>
             </>
+          )}
+
+          {user && profile?.role === "assistant" && (
+            <Link href="/assistant" className={navLinkClass}>
+              Reception
+            </Link>
           )}
 
           {user ? (

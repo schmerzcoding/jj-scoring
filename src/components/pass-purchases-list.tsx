@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { formatPassTypeLabel } from "@/lib/ticket-pass";
 import { formatDate, formatEuro } from "@/lib/utils";
+import { paymentMethodLabel } from "@/lib/walk-in-sale";
 import type { PaidPassPurchaseRow } from "@/lib/pass-purchases-server";
 import type { TicketPassType } from "@/types/database";
 
@@ -104,6 +105,11 @@ export function PassPurchasesList({
                     {row.passCode ? (
                       <span className="text-muted-foreground"> · {row.passCode}</span>
                     ) : null}
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {paymentMethodLabel(row.paymentMethod)}
+                      {row.isWalkIn ? " · door" : ""}
+                    </span>
                   </p>
                   {showEventColumn && (
                     <p className="truncate text-xs text-muted-foreground">{row.competitionName}</p>

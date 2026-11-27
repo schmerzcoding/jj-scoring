@@ -122,6 +122,8 @@ export function getStatusColor(status: string): string {
     withdrawn: "bg-zinc-800 text-zinc-400 ring-1 ring-zinc-700",
     active: "bg-sky-950/80 text-sky-300 ring-1 ring-sky-800/50",
     organizer: "bg-violet-950/80 text-violet-300 ring-1 ring-violet-800/50",
+    assistant: "bg-teal-950/80 text-teal-300 ring-1 ring-teal-800/50",
+    pseudo_admin: "bg-amber-950/80 text-amber-300 ring-1 ring-amber-800/50",
     social: "bg-fuchsia-950/80 text-fuchsia-300 ring-1 ring-fuchsia-800/50",
     workshop: "bg-cyan-950/80 text-cyan-300 ring-1 ring-cyan-800/50",
     masterclass: "bg-orange-950/80 text-orange-300 ring-1 ring-orange-800/50",

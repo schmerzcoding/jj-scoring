@@ -70,6 +70,7 @@ async function fulfillCartCheckoutSession(
         qr_token: purchase.qr_token ?? generateQrToken(),
         stripe_checkout_session_id: session.id,
         stripe_payment_intent_id: paymentIntentId,
+        payment_method: "stripe",
         purchased_at: new Date().toISOString(),
       })
       .eq("id", purchase.id);
@@ -138,6 +139,7 @@ async function fulfillSinglePurchase(
       qr_token: purchase.qr_token ?? generateQrToken(),
       stripe_checkout_session_id: session.id,
       stripe_payment_intent_id: paymentIntentId,
+      payment_method: "stripe",
       purchased_at: new Date().toISOString(),
     })
     .eq("id", purchase.id);

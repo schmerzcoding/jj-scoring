@@ -1,8 +1,10 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect, notFound } from "next/navigation";
+import { DoorCheckInView } from "@/components/door-check-in-view";
 import { isOrganizerRole } from "@/lib/permissions";
-import { TicketCheckInScanner } from "@/components/ticket-check-in-scanner";
+import { passOptionsForEvent } from "@/lib/issue-pass";
+import { fetchAllTicketTypes } from "@/lib/ticket-types";
+import { fetchWalkInSales } from "@/lib/walk-in-sale";
 
 export default async function OrganizerCheckInPage({
   params,
@@ -29,7 +31,7 @@ export default async function OrganizerCheckInPage({
 
   const { data: competition } = await supabase
     .from("competitions")
-    .select("id, name, created_by")
+    .select("*")
     .eq("id", id)
     .single();
 
@@ -39,23 +41,18 @@ export default async function OrganizerCheckInPage({
     redirect("/organizer");
   }
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <Link
-          href={`/organizer/events/${id}`}
-          className="text-sm text-brand-400 hover:text-brand-300 hover:underline"
-        >
-          &larr; Back to event
-        </Link>
-        <h1 className="mt-2 text-3xl font-bold text-foreground">Door check-in</h1>
-        <p className="mt-1 text-muted">{competition.name}</p>
-      </div>
+  const ticketTypes = await fetchAllTicketTypes(supabase, id);
+  const recentSales = await fetchWalkInSales(supabase, id);
 
-      <TicketCheckInScanner
-        competitionId={competition.id}
-        eventName={competition.name}
-      />
-    </div>
+  return (
+    <DoorCheckInView
+      backHref={`/organizer/events/${id}`}
+      backLabel="Back to event"
+      competitionId={competition.id}
+      eventName={competition.name}
+      passOptions={passOptionsForEvent(competition, ticketTypes)}
+      recentSales={recentSales}
+      canOperate
+    />
   );
 }

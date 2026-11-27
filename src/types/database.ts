@@ -441,6 +441,9 @@ export type Database = {
           checked_in_by: string | null;
           purchased_at: string;
           created_at: string;
+          payment_method: Database["public"]["Enums"]["ticket_payment_method"];
+          recorded_by: string | null;
+          is_walk_in: boolean;
         };
         Insert: {
           id?: string;
@@ -462,6 +465,9 @@ export type Database = {
           checked_in_by?: string | null;
           purchased_at?: string;
           created_at?: string;
+          payment_method?: Database["public"]["Enums"]["ticket_payment_method"];
+          recorded_by?: string | null;
+          is_walk_in?: boolean;
         };
         Update: {
           id?: string;
@@ -483,6 +489,9 @@ export type Database = {
           checked_in_by?: string | null;
           purchased_at?: string;
           created_at?: string;
+          payment_method?: Database["public"]["Enums"]["ticket_payment_method"];
+          recorded_by?: string | null;
+          is_walk_in?: boolean;
         };
         Relationships: [];
       };
@@ -509,9 +518,11 @@ export type Database = {
       user_role:
         | "admin"
         | "pseudo_admin"
+        | "assistant"
         | "judge"
         | "organizer"
         | "participant";
+      ticket_payment_method: "stripe" | "cash" | "transfer" | "offline";
       competition_status:
         | "draft"
         | "open"
@@ -577,6 +588,8 @@ export type WorkshopLevel = Database["public"]["Enums"]["workshop_level"];
 export type TicketPassType = Database["public"]["Enums"]["ticket_pass_type"];
 export type TicketPurchaseStatus =
   Database["public"]["Enums"]["ticket_purchase_status"];
+export type TicketPaymentMethod =
+  Database["public"]["Enums"]["ticket_payment_method"];
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Competition = Database["public"]["Tables"]["competitions"]["Row"];

@@ -1,4 +1,5 @@
 import { hasAdminPanelAccess } from "@/lib/admin-access";
+import { isAssistantRole } from "@/lib/permissions";
 import type { Profile, UserRole } from "@/types/database";
 import type { AuthError, User } from "@supabase/supabase-js";
 
@@ -35,23 +36,28 @@ export function isAdminRole(role: UserRole | undefined): boolean {
   return hasAdminPanelAccess(role);
 }
 
+/** Staff who should not keep a dancer profile (admin panel or door assistant). */
+export function skipsDancerProfile(role: UserRole | undefined): boolean {
+  return isAdminRole(role) || isAssistantRole(role);
+}
+
 /** Non-admin users who can maintain a dancer profile and join competitions. */
 export function hasDancerProfile(role: UserRole | undefined): boolean {
-  return role !== undefined && !isAdminRole(role);
+  return role !== undefined && !skipsDancerProfile(role);
 }
 
 export function needsProfileSetup(
   profile: Pick<Profile, "role" | "profile_completed"> | null
 ): boolean {
   if (!profile) return true;
-  if (isAdminRole(profile.role)) return false;
+  if (skipsDancerProfile(profile.role)) return false;
   return !profile.profile_completed;
 }
 
 export function canRegisterForCompetitions(
   profile: Pick<Profile, "role" | "profile_completed"> | null
 ): boolean {
-  if (!profile || isAdminRole(profile.role)) return false;
+  if (!profile || skipsDancerProfile(profile.role)) return false;
   return profile.profile_completed;
 }
 
@@ -59,7 +65,7 @@ export function canPurchaseEventTicket(
   profile: Pick<Profile, "role" | "profile_completed"> | null,
   isCompetition: boolean
 ): boolean {
-  if (!profile || isAdminRole(profile.role)) return false;
+  if (!profile || skipsDancerProfile(profile.role)) return false;
   if (isCompetition) return profile.profile_completed;
   return true;
 }
@@ -68,6 +74,7 @@ export function getPostLoginPath(
   profile: Pick<Profile, "role" | "profile_completed"> | null
 ): string {
   if (needsProfileSetup(profile)) return "/profile/setup";
+  if (isAssistantRole(profile?.role)) return "/assistant";
   return "/";
 }
 
@@ -81,6 +88,7 @@ export function isAllowedDuringProfileSetup(
   if (pathname.startsWith("/competitions")) return true;
   if (role === "judge" && pathname.startsWith("/judge")) return true;
   if (role === "organizer" && pathname.startsWith("/organizer")) return true;
+  if (role === "assistant" && pathname.startsWith("/assistant")) return true;
   return false;
 }
 

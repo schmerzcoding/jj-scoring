@@ -19,6 +19,7 @@ export const MANAGEABLE_ROLE_OPTIONS: {
   { value: "participant", label: "Participant" },
   { value: "judge", label: "Judge" },
   { value: "organizer", label: "Organizer" },
+  { value: "assistant", label: "Assistant" },
   { value: "pseudo_admin", label: PSEUDO_ADMIN_ROLE_LABEL },
 ];
 
@@ -33,6 +34,7 @@ export function roleLabel(role: UserRole): string {
   const labels: Record<UserRole, string> = {
     admin: "Admin",
     pseudo_admin: PSEUDO_ADMIN_ROLE_LABEL,
+    assistant: "Assistant",
     judge: "Judge",
     organizer: "Organizer",
     participant: "Participant",

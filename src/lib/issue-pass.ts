@@ -201,6 +201,7 @@ export async function issueManualPass({
       currency: "EUR",
       status: "paid",
       qr_token: generateQrToken(),
+      payment_method: "offline",
       purchased_at: now,
     })
     .select("id")

@@ -27,6 +27,7 @@ export default async function ProfilePage() {
 
   if (!profile) redirect("/profile/setup");
   if (isAdminRole(profile.role)) redirect("/admin");
+  if (profile.role === "assistant") redirect("/assistant");
 
   const [competitionData, ticketData] = await Promise.all([
     fetchProfileCompetitionData(supabase, user.id),

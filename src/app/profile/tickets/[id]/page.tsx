@@ -36,6 +36,7 @@ export default async function ProfileTicketPage({
 
   if (!profile) redirect("/profile/setup");
   if (isAdminRole(profile.role)) redirect("/admin");
+  if (profile.role === "assistant") redirect("/assistant");
 
   const { data: ticket } = await supabase
     .from("ticket_purchases")

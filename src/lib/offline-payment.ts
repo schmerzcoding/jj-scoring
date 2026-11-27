@@ -83,6 +83,7 @@ export async function recordOfflineCompetitionPayment(
         ticket_type_id: ticketType?.id ?? null,
         amount_cents: amountCents,
         qr_token: pendingPurchase?.qr_token ?? generateQrToken(),
+        payment_method: "offline",
         purchased_at: now,
       })
       .eq("id", purchaseId);
@@ -103,6 +104,7 @@ export async function recordOfflineCompetitionPayment(
         currency: "EUR",
         status: "paid",
         qr_token: generateQrToken(),
+        payment_method: "offline",
         purchased_at: now,
       })
       .select("id")

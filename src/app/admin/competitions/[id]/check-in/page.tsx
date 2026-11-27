@@ -1,10 +1,12 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect, notFound } from "next/navigation";
 import { AdminReadOnlyBanner } from "@/components/admin-read-only-banner";
-import { TicketCheckInScanner } from "@/components/ticket-check-in-scanner";
+import { DoorCheckInView } from "@/components/door-check-in-view";
 import { canPerformAdminWrites } from "@/lib/admin-access";
 import { requireAdminPanelAccess } from "@/lib/admin-page-auth";
+import { passOptionsForEvent } from "@/lib/issue-pass";
+import { fetchAllTicketTypes } from "@/lib/ticket-types";
+import { fetchWalkInSales } from "@/lib/walk-in-sale";
 
 export default async function AdminCheckInPage({
   params,
@@ -26,41 +28,36 @@ export default async function AdminCheckInPage({
     .single();
 
   requireAdminPanelAccess(profile?.role);
-  const readOnly = !canPerformAdminWrites(profile?.role);
+  const canOperate = canPerformAdminWrites(profile?.role);
 
   const { data: competition } = await supabase
     .from("competitions")
-    .select("id, name")
+    .select("*")
     .eq("id", id)
     .single();
 
   if (!competition) notFound();
 
+  const ticketTypes = await fetchAllTicketTypes(supabase, id);
+  const recentSales = canOperate ? await fetchWalkInSales(supabase, id) : [];
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <Link
-          href={`/admin/competitions/${id}`}
-          className="text-sm text-brand-400 hover:text-brand-300 hover:underline"
-        >
-          &larr; Back to event
-        </Link>
-        <h1 className="mt-2 text-3xl font-bold text-foreground">Door check-in</h1>
-        <p className="mt-1 text-muted">{competition.name}</p>
-      </div>
-
-      {readOnly && <AdminReadOnlyBanner />}
-
-      {readOnly ? (
-        <p className="rounded-xl border border-border bg-surface-raised p-4 text-sm text-muted">
-          Check-in scanning is disabled for view-only staff accounts.
-        </p>
-      ) : (
-        <TicketCheckInScanner
-          competitionId={competition.id}
-          eventName={competition.name}
-        />
+    <>
+      {canOperate ? null : (
+        <div className="mx-auto max-w-2xl">
+          <AdminReadOnlyBanner />
+        </div>
       )}
-    </div>
+      <DoorCheckInView
+        backHref={`/admin/competitions/${id}`}
+        backLabel="Back to event"
+        competitionId={competition.id}
+        eventName={competition.name}
+        passOptions={passOptionsForEvent(competition, ticketTypes)}
+        recentSales={recentSales}
+        canOperate={canOperate}
+        readOnlyMessage="Check-in scanning and door sales are disabled for view-only staff accounts."
+      />
+    </>
   );
 }

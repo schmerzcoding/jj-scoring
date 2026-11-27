@@ -5,6 +5,10 @@ export function isOrganizerRole(role: UserRole | undefined): boolean {
   return role === "organizer";
 }
 
+export function isAssistantRole(role: UserRole | undefined): boolean {
+  return role === "assistant";
+}
+
 export function canManageEvent(
   userId: string,
   role: UserRole | undefined,
@@ -13,6 +17,16 @@ export function canManageEvent(
   if (canPerformAdminWrites(role)) return true;
   if (role === "organizer" && event.created_by === userId) return true;
   return false;
+}
+
+/** Reception: scan tickets and record anonymous door sales. */
+export function canStaffDoor(
+  userId: string,
+  role: UserRole | undefined,
+  event: Pick<Competition, "created_by">
+): boolean {
+  if (canManageEvent(userId, role, event)) return true;
+  return isAssistantRole(role);
 }
 
 export function eventManageBasePath(role: UserRole | undefined): string {
