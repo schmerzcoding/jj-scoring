@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import {
   isPlacementFormat,
   normalizeScoringFormat,
+  participantsForJudge,
   placementOrdinal,
 } from "@/lib/scoring-formats";
 import { displayName, type ParticipantRow } from "@/lib/leaderboard";
@@ -33,6 +34,7 @@ export function ScoringPanel({
   roundId,
   roundName,
   judgeId,
+  judgeRole,
   participants,
   scoringFormat,
   existingScores,
@@ -40,6 +42,7 @@ export function ScoringPanel({
   roundId: string;
   roundName: string;
   judgeId: string;
+  judgeRole: RegistrationRole | null;
   participants: Participant[];
   scoringFormat: RoundScoringFormat;
   existingScores: Record<string, ExistingJudgeScore>;
@@ -67,8 +70,11 @@ export function ScoringPanel({
   const [saving, setSaving] = useState<string | null>(null);
 
   const orderedParticipants = useMemo(
-    () => sortByCompetitorNumber(participants),
-    [participants]
+    () =>
+      sortByCompetitorNumber(
+        participantsForJudge(participants, scoringFormat, judgeRole)
+      ),
+    [participants, scoringFormat, judgeRole]
   );
 
   const roleGroups = useMemo(() => {
@@ -77,7 +83,7 @@ export function ScoringPanel({
   }, [isCrossed, orderedParticipants]);
 
   function placementOptionsForRole(role: RegistrationRole) {
-    const count = participants.filter((p) => p.role === role).length;
+    const count = orderedParticipants.filter((p) => p.role === role).length;
     return Array.from({ length: count }, (_, index) => {
       const value = index + 1;
       return { value: String(value), label: placementOrdinal(value) };
@@ -90,7 +96,7 @@ export function ScoringPanel({
     value: string
   ): boolean {
     if (!value) return false;
-    return participants.some(
+    return orderedParticipants.some(
       (p) =>
         p.role === role &&
         p.id !== registrationId &&
@@ -107,7 +113,7 @@ export function ScoringPanel({
     }
 
     if (isPlacement) {
-      const max = participants.filter((p) => p.role === role).length;
+      const max = orderedParticipants.filter((p) => p.role === role).length;
       if (scoreValue < 1 || scoreValue > max || !Number.isInteger(scoreValue)) {
         return false;
       }
@@ -117,7 +123,13 @@ export function ScoringPanel({
     return scoreValue >= 0 && scoreValue <= 10;
   }
 
+  function canScoreRole(role: RegistrationRole): boolean {
+    if (isCrossed) return true;
+    return judgeRole === role;
+  }
+
   function canSave(registrationId: string, role: RegistrationRole): boolean {
+    if (!canScoreRole(role)) return false;
     if (!isValidScore(registrationId, role)) return false;
     if (isVoteFormat && votes[registrationId] == null) return false;
     return true;
@@ -160,20 +172,22 @@ export function ScoringPanel({
   }
 
   async function saveAll() {
-    for (const p of participants) {
+    for (const p of orderedParticipants) {
       if (canSave(p.id, p.role)) {
         await saveScore(p.id, p.role);
       }
     }
   }
 
+  const scoringRoleLabel =
+    judgeRole === "follower" ? "followers" : "leaders";
   const description = isVoteFormat
-    ? `${participants.length} participants — vote Yes/No to advance and assign a coefficient (1–10) for tiebreakers`
+    ? `${orderedParticipants.length} ${scoringRoleLabel} — vote Yes/No to advance and assign a coefficient (1–10) for tiebreakers`
     : isCrossed
-      ? `${participants.length} participants — assign a unique placement (1st, 2nd, …) within each role`
+      ? `${orderedParticipants.length} participants — assign a unique placement (1st, 2nd, …) within each role`
       : isPlacement
-        ? `${participants.length} participants — assign a unique placement (1st, 2nd, …) for each competitor`
-        : `${participants.length} participants — score from 0 to 10`;
+        ? `${orderedParticipants.length} ${scoringRoleLabel} — assign a unique placement (1st, 2nd, …) for your role only`
+        : `${orderedParticipants.length} ${scoringRoleLabel} — score from 0 to 10`;
 
   function renderParticipantRow(p: Participant) {
     const placementOptions = isPlacement
@@ -283,7 +297,7 @@ export function ScoringPanel({
 
   return (
     <Card title={`Scoring: ${roundName}`} description={description}>
-      {participants.length === 0 ? (
+      {orderedParticipants.length === 0 ? (
         <EmptyState
           icon="users"
           title="No participants"

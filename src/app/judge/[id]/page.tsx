@@ -40,10 +40,12 @@ export default async function JudgeCompetitionPage({
 
   const { data: judgeAssignment } = await supabase
     .from("competition_judges")
-    .select("judge_role")
+    .select("id, judge_role")
     .eq("competition_id", id)
     .eq("judge_id", user.id)
     .maybeSingle();
+
+  const judgeRole = judgeAssignment?.judge_role ?? null;
 
   const { data: rounds } = await supabase
     .from("rounds")
@@ -108,7 +110,7 @@ export default async function JudgeCompetitionPage({
     filteredRegistrations = participantsForJudge(
       filteredRegistrations,
       activeRound.scoring_format,
-      judgeAssignment?.judge_role ?? null
+      judgeRole
     );
   }
 
@@ -177,11 +179,19 @@ export default async function JudgeCompetitionPage({
         </div>
       </div>
 
-      {activeRound ? (
+      {activeRound && !judgeAssignment ? (
+        <EmptyState
+          icon="gavel"
+          title="Not assigned to this event"
+          description="You can only score if an organizer assigned you as a judge for this competition."
+          compact
+        />
+      ) : activeRound ? (
         <ScoringPanel
           roundId={activeRound.id}
           roundName={activeRound.name}
           judgeId={user.id}
+          judgeRole={judgeRole}
           participants={filteredRegistrations}
           scoringFormat={activeRound.scoring_format ?? "placement"}
           existingScores={existingScores}

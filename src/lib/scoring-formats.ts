@@ -50,10 +50,8 @@ export function participantsForJudge<T extends { role: RegistrationRole }>(
 ): T[] {
   const normalized = normalizeScoringFormat(scoringFormat);
   if (normalized === "crossed_placement") return participants;
-  if (isPlacementFormat(normalized) && judgeRole) {
-    return participants.filter((p) => p.role === judgeRole);
-  }
-  return participants;
+  if (!judgeRole) return [];
+  return participants.filter((participant) => participant.role === judgeRole);
 }
 
 export function scoreCountsForParticipant(
@@ -64,9 +62,6 @@ export function scoreCountsForParticipant(
 ): boolean {
   const normalized = normalizeScoringFormat(scoringFormat);
   if (normalized === "crossed_placement") return true;
-  if (normalized === "placement") {
-    const judgeRole = judgeRoles.get(judgeId);
-    return judgeRole != null && judgeRole === participantRole;
-  }
-  return true;
+  const judgeRole = judgeRoles.get(judgeId);
+  return judgeRole != null && judgeRole === participantRole;
 }
