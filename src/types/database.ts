@@ -255,6 +255,9 @@ export type Database = {
           created_at: string;
           reviewed_at: string | null;
           reviewed_by: string | null;
+          competitor_number: number | null;
+          competitor_checked_in_at: string | null;
+          competitor_checked_in_by: string | null;
         };
         Insert: {
           id?: string;
@@ -267,6 +270,9 @@ export type Database = {
           created_at?: string;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
+          competitor_number?: number | null;
+          competitor_checked_in_at?: string | null;
+          competitor_checked_in_by?: string | null;
         };
         Update: {
           id?: string;
@@ -279,6 +285,9 @@ export type Database = {
           created_at?: string;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
+          competitor_number?: number | null;
+          competitor_checked_in_at?: string | null;
+          competitor_checked_in_by?: string | null;
         };
         Relationships: [];
       };

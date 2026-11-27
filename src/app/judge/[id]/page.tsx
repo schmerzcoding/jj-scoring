@@ -88,6 +88,7 @@ export default async function JudgeCompetitionPage({
     id: registration.id,
     role: registration.role,
     display_name: registration.display_name,
+    competitor_number: registration.competitor_number,
     profile: participantProfileById.get(registration.user_id) ?? null,
   }));
 

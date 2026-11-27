@@ -7,6 +7,10 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { UserAvatar } from "@/components/avatar-upload";
+import {
+  formatCompetitorNumber,
+  sortByCompetitorNumber,
+} from "@/lib/competitor-number";
 import { cn } from "@/lib/utils";
 import type { RegistrationWithProfile } from "@/types/database";
 
@@ -42,6 +46,7 @@ export function RegistrationsPanel({
   const [rejectLoading, setRejectLoading] = useState(false);
   const [clearingId, setClearingId] = useState<string | null>(null);
   const [confirmingPaymentId, setConfirmingPaymentId] = useState<string | null>(null);
+  const [checkingInId, setCheckingInId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!rejectTarget) return;
@@ -154,6 +159,31 @@ export function RegistrationsPanel({
     }
   }
 
+  async function checkInCompetitor(reg: RegistrationWithProfile) {
+    if (reg.competitor_number != null) return;
+
+    setCheckingInId(reg.id);
+
+    try {
+      const response = await fetch("/api/registrations/competitor-check-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationId: reg.id }),
+      });
+
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+
+      if (!response.ok || !data.ok) {
+        window.alert(data.error ?? "Could not check in this competitor.");
+        return;
+      }
+
+      router.refresh();
+    } finally {
+      setCheckingInId(null);
+    }
+  }
+
   function removeFromCompetition(reg: RegistrationWithProfile) {
     const name = reg.display_name ?? reg.profile?.full_name ?? "this participant";
     const confirmed = paidUserIdSet.has(reg.user_id);
@@ -236,9 +266,11 @@ export function RegistrationsPanel({
                     onApprove={() => void updateStatus(reg.id, "approved")}
                     onReject={() => openRejectModal(reg)}
                     onConfirmPayment={() => void confirmOfflinePayment(reg)}
+                    onCompetitorCheckIn={() => void checkInCompetitor(reg)}
                     onRemove={() => removeFromCompetition(reg)}
                     onClear={() => void clearWithdrawnRegistration(reg)}
                     confirmingPaymentId={confirmingPaymentId}
+                    checkingInId={checkingInId}
                   />
                 ))}
               </div>
@@ -258,7 +290,9 @@ export function RegistrationsPanel({
                     readOnly={readOnly}
                     onRemove={removeFromCompetition}
                     onConfirmPayment={confirmOfflinePayment}
+                    onCompetitorCheckIn={checkInCompetitor}
                     confirmingPaymentId={confirmingPaymentId}
+                    checkingInId={checkingInId}
                   />
                   <ApprovedRoleColumn
                     label="Followers"
@@ -268,7 +302,9 @@ export function RegistrationsPanel({
                     readOnly={readOnly}
                     onRemove={removeFromCompetition}
                     onConfirmPayment={confirmOfflinePayment}
+                    onCompetitorCheckIn={checkInCompetitor}
                     confirmingPaymentId={confirmingPaymentId}
+                    checkingInId={checkingInId}
                   />
                 </div>
               </div>
@@ -367,7 +403,9 @@ function RegistrationRow({
   onRemove,
   onClear,
   onConfirmPayment,
+  onCompetitorCheckIn,
   confirmingPaymentId = null,
+  checkingInId = null,
   compact = false,
 }: {
   reg: RegistrationWithProfile;
@@ -381,11 +419,16 @@ function RegistrationRow({
   onRemove?: () => void;
   onClear?: () => void;
   onConfirmPayment?: () => void;
+  onCompetitorCheckIn?: () => void;
   confirmingPaymentId?: string | null;
+  checkingInId?: string | null;
   compact?: boolean;
 }) {
   const isConfirmed = reg.status === "approved" && (!requiresPayment || hasPaid);
   const displayName = registrationDisplayName(reg);
+  const competitorNumber = formatCompetitorNumber(reg.competitor_number);
+  const canCompetitorCheckIn =
+    !readOnly && isConfirmed && reg.competitor_number == null && Boolean(onCompetitorCheckIn);
 
   return (
     <div
@@ -398,6 +441,11 @@ function RegistrationRow({
         <UserAvatar name={displayName} avatarUrl={reg.profile?.avatar_url} size="sm" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {competitorNumber && (
+              <span className="rounded-md bg-surface-overlay px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground ring-1 ring-border">
+                {competitorNumber}
+              </span>
+            )}
             <span className="font-medium text-foreground">{displayName}</span>
             {!compact && (
               <span className="text-sm capitalize text-muted">({reg.role})</span>
@@ -437,6 +485,17 @@ function RegistrationRow({
               Reject
             </Button>
           </>
+        )}
+        {canCompetitorCheckIn && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1 sm:flex-none"
+            loading={checkingInId === reg.id}
+            onClick={onCompetitorCheckIn}
+          >
+            Check-In
+          </Button>
         )}
         {!readOnly &&
           requiresPayment &&
@@ -486,7 +545,9 @@ function ApprovedRoleColumn({
   readOnly,
   onRemove,
   onConfirmPayment,
+  onCompetitorCheckIn,
   confirmingPaymentId = null,
+  checkingInId = null,
 }: {
   label: string;
   registrations: RegistrationWithProfile[];
@@ -495,8 +556,12 @@ function ApprovedRoleColumn({
   readOnly: boolean;
   onRemove: (reg: RegistrationWithProfile) => void;
   onConfirmPayment: (reg: RegistrationWithProfile) => void;
+  onCompetitorCheckIn: (reg: RegistrationWithProfile) => void;
   confirmingPaymentId?: string | null;
+  checkingInId?: string | null;
 }) {
+  const ordered = sortByCompetitorNumber(registrations);
+
   return (
     <div className="rounded-xl border border-border bg-surface-raised/40 p-3">
       <h4 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
@@ -509,7 +574,7 @@ function ApprovedRoleColumn({
         <EmptyState title={`No ${label.toLowerCase()} yet`} compact className="py-2" />
       ) : (
         <div className="divide-y divide-border">
-          {registrations.map((reg) => (
+          {ordered.map((reg) => (
             <RegistrationRow
               key={reg.id}
               reg={reg}
@@ -519,7 +584,9 @@ function ApprovedRoleColumn({
               compact
               onRemove={() => onRemove(reg)}
               onConfirmPayment={() => onConfirmPayment(reg)}
+              onCompetitorCheckIn={() => void onCompetitorCheckIn(reg)}
               confirmingPaymentId={confirmingPaymentId}
+              checkingInId={checkingInId}
             />
           ))}
         </div>

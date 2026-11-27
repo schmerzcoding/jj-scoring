@@ -11,7 +11,8 @@ import {
   normalizeScoringFormat,
   placementOrdinal,
 } from "@/lib/scoring-formats";
-import type { ParticipantRow } from "@/lib/leaderboard";
+import { displayName, type ParticipantRow } from "@/lib/leaderboard";
+import { sortByCompetitorNumber } from "@/lib/competitor-number";
 import type { RegistrationRole, RoundScoringFormat } from "@/types/database";
 
 type Participant = ParticipantRow;
@@ -65,10 +66,15 @@ export function ScoringPanel({
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState<string | null>(null);
 
+  const orderedParticipants = useMemo(
+    () => sortByCompetitorNumber(participants),
+    [participants]
+  );
+
   const roleGroups = useMemo(() => {
-    if (isCrossed) return groupByRole(participants);
+    if (isCrossed) return groupByRole(orderedParticipants);
     return { leaders: [], followers: [] };
-  }, [isCrossed, participants]);
+  }, [isCrossed, orderedParticipants]);
 
   function placementOptionsForRole(role: RegistrationRole) {
     const count = participants.filter((p) => p.role === role).length;
@@ -181,7 +187,7 @@ export function ScoringPanel({
       >
         <div>
           <span className="font-medium text-foreground">
-            {p.display_name ?? p.profile?.full_name ?? "Unknown"}
+            {displayName(p)}
           </span>
           <span className="ml-2 text-sm capitalize text-muted">({p.role})</span>
         </div>
@@ -293,7 +299,7 @@ export function ScoringPanel({
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {participants.map(renderParticipantRow)}
+              {orderedParticipants.map(renderParticipantRow)}
             </div>
           )}
           <div className="mt-4 border-t border-border pt-4">

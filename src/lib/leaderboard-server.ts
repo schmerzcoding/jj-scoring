@@ -2,6 +2,7 @@ import {
   buildLeaderboard,
   getEligibleParticipants,
   getPreviousRound,
+  displayName,
   type LeaderboardEntry,
   type ParticipantRow,
 } from "@/lib/leaderboard";
@@ -45,10 +46,7 @@ export async function getLeaderboardForRoundServer(
     const nameById =
       participants.length > 0
         ? new Map(
-            participants.map((p) => [
-              p.id,
-              p.display_name ?? p.profile?.full_name ?? "Unknown",
-            ])
+            participants.map((p) => [p.id, displayName(p)])
           )
         : undefined;
     return standingsToLeaderboard(standings, nameById, scoringFormat);

@@ -188,6 +188,7 @@ export default async function CompetitionDetailPage({
     id: registration.id,
     role: registration.role,
     display_name: registration.display_name,
+    competitor_number: registration.competitor_number,
     profile: profileById.get(registration.user_id) ?? null,
   }));
 

@@ -120,10 +120,11 @@ export default async function AdminCompetitionPage({
   );
 
   const approvedParticipants = confirmedRegistrations.map(
-    ({ id, role, display_name, profile }) => ({
+    ({ id, role, display_name, competitor_number, profile }) => ({
       id,
       role,
       display_name,
+      competitor_number,
       profile,
     })
   );

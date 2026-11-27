@@ -1,3 +1,4 @@
+import { competitorDisplayName } from "@/lib/competitor-number";
 import type { RegistrationRole, Round, RoundScoringFormat } from "@/types/database";
 import {
   normalizeScoringFormat,
@@ -32,11 +33,14 @@ export interface ParticipantRow {
   id: string;
   role: RegistrationRole;
   display_name: string | null;
+  competitor_number?: number | null;
   profile?: { full_name: string } | null;
 }
 
 export function displayName(participant: ParticipantRow): string {
-  return participant.display_name ?? participant.profile?.full_name ?? "Unknown";
+  const name =
+    participant.display_name ?? participant.profile?.full_name ?? "Unknown";
+  return competitorDisplayName(name, participant.competitor_number);
 }
 
 function rankEntries(

@@ -123,10 +123,11 @@ export default async function OrganizerEventPage({
   );
 
   const approvedParticipants = confirmedRegistrations.map(
-    ({ id, role, display_name, profile }) => ({
+    ({ id, role, display_name, competitor_number, profile }) => ({
       id,
       role,
       display_name,
+      competitor_number,
       profile,
     })
   );
