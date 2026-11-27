@@ -126,7 +126,7 @@ export async function issueManualPass({
     return { ok: false, error: "User not found." };
   }
 
-  let resolvedTicketTypeId = ticketTypeId ?? null;
+  const resolvedTicketTypeId = ticketTypeId ?? null;
   let resolvedPassType = passType ?? null;
   let resolvedRole = role ?? null;
   let amountCents = 0;
