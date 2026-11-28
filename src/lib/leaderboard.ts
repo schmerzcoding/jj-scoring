@@ -219,13 +219,22 @@ export function buildLeaderboard(
   );
 }
 
+export function isFirstCompetitionRound(
+  round: Round,
+  allRounds: Round[]
+): boolean {
+  if (allRounds.length === 0) return true;
+  const minIndex = Math.min(...allRounds.map((entry) => entry.order_index));
+  return round.order_index === minIndex;
+}
+
 export function getEligibleParticipants(
   round: Round,
   allRounds: Round[],
   approvedParticipants: ParticipantRow[],
   advancedIds: Set<string>
 ): ParticipantRow[] {
-  const isFirstRound = round.order_index === 0;
+  const isFirstRound = isFirstCompetitionRound(round, allRounds);
 
   let pool = approvedParticipants;
   if (!isFirstRound) {

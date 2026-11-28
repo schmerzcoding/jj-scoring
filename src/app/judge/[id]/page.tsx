@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
@@ -13,7 +14,7 @@ import {
   competitionUsesApplyBeforePay,
   filterConfirmedRegistrations,
 } from "@/lib/competition-registration";
-import { eventHasAnyPaidTickets, fetchActiveTicketTypes } from "@/lib/ticket-types";
+import { eventHasAnyPaidTickets, fetchAllTicketTypes } from "@/lib/ticket-types";
 import { getEligibleParticipants } from "@/lib/leaderboard";
 import { participantsForJudge } from "@/lib/scoring-formats";
 import type { ParticipantRow } from "@/lib/leaderboard";
@@ -55,17 +56,18 @@ export default async function JudgeCompetitionPage({
 
   const activeRound = rounds?.find((r) => r.status === "active");
 
-  const ticketTypes = await fetchActiveTicketTypes(supabase, id);
+  const admin = createAdminClient();
+  const ticketTypes = await fetchAllTicketTypes(admin, id);
   const hasPaidTickets = eventHasAnyPaidTickets(competition, ticketTypes);
   const applyBeforePay = competitionUsesApplyBeforePay(competition, hasPaidTickets);
 
-  const { data: registrations } = await supabase
+  const { data: registrations } = await admin
     .from("registrations")
     .select("*")
     .eq("competition_id", id)
     .eq("status", "approved");
 
-  const { data: paidPurchases } = await supabase
+  const { data: paidPurchases } = await admin
     .from("ticket_purchases")
     .select("*")
     .eq("competition_id", id)

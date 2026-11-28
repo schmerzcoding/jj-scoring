@@ -18,14 +18,12 @@ export function userHasPaidCompetitionPass(
   purchases: TicketPurchase[],
   role: RegistrationRole
 ): boolean {
-  return purchases.some(
-    (purchase) =>
-      purchase.status === "paid" &&
-      purchase.role === role &&
-      (purchase.pass_type === "jj_pass" ||
-        purchase.pass_type === "standard" ||
-        purchase.pass_type == null)
-  );
+  return purchases.some((purchase) => {
+    if (purchase.status !== "paid") return false;
+    if (purchase.pass_type === "full_pass") return true;
+    if (purchase.role == null) return true;
+    return purchase.role === role;
+  });
 }
 
 export function isRegistrationConfirmed(
