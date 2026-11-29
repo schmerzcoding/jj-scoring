@@ -8,6 +8,13 @@ import {
 
 export { scoringFormatLabel };
 
+export type JudgeBallot = {
+  judgeId: string;
+  judgeName: string;
+  score: number | null;
+  advanceVote: boolean | null;
+};
+
 export interface LeaderboardEntry {
   registrationId: string;
   displayName: string;
@@ -20,6 +27,7 @@ export interface LeaderboardEntry {
   scoringFormat: RoundScoringFormat;
   yesVotes: number;
   coefficientTotal: number;
+  judgeBallots: JudgeBallot[];
 }
 
 export interface ScoreRow {
@@ -27,6 +35,36 @@ export interface ScoreRow {
   score: number;
   advance_vote?: boolean | null;
   judge_id?: string;
+}
+
+export type JudgeDirectoryEntry = {
+  id: string;
+  name: string;
+  role: RegistrationRole | null;
+};
+
+export function uniqueJudgeColumnNames(
+  judges: { id: string; fullName: string }[]
+): { id: string; name: string }[] {
+  const parsed = judges.map((judge) => {
+    const parts = judge.fullName.trim().split(/\s+/).filter(Boolean);
+    return {
+      id: judge.id,
+      first: parts[0] ?? "Judge",
+      lastInitial: parts[1]?.[0] ?? "",
+    };
+  });
+  const firstCounts = new Map<string, number>();
+  for (const judge of parsed) {
+    firstCounts.set(judge.first, (firstCounts.get(judge.first) ?? 0) + 1);
+  }
+  return parsed.map((judge) => ({
+    id: judge.id,
+    name:
+      (firstCounts.get(judge.first) ?? 0) > 1 && judge.lastInitial
+        ? `${judge.first} ${judge.lastInitial}.`
+        : judge.first,
+  }));
 }
 
 export interface ParticipantRow {
@@ -115,6 +153,7 @@ function buildPlacementLeaderboard(
       scoringFormat: normalizedFormat,
       yesVotes: 0,
       coefficientTotal: 0,
+      judgeBallots: [],
     };
   });
 
@@ -134,7 +173,8 @@ function buildVoteLeaderboard(
   participants: ParticipantRow[],
   scores: ScoreRow[],
   maxAdvanceLeaders: number | null,
-  maxAdvanceFollowers: number | null
+  maxAdvanceFollowers: number | null,
+  judgeRoles: Map<string, RegistrationRole>
 ): LeaderboardEntry[] {
   const stats = new Map<
     string,
@@ -142,6 +182,20 @@ function buildVoteLeaderboard(
   >();
 
   for (const score of scores) {
+    if (!score.judge_id) continue;
+    const participant = participants.find((p) => p.id === score.registration_id);
+    if (!participant) continue;
+    if (
+      !scoreCountsForParticipant(
+        "vote_coefficient",
+        participant.role,
+        score.judge_id,
+        judgeRoles
+      )
+    ) {
+      continue;
+    }
+
     const current = stats.get(score.registration_id) ?? {
       yesVotes: 0,
       coefficientTotal: 0,
@@ -173,6 +227,7 @@ function buildVoteLeaderboard(
       scoringFormat: "vote_coefficient",
       yesVotes: row.yesVotes,
       coefficientTotal: row.coefficientTotal,
+      judgeBallots: [],
     };
   });
 
@@ -205,7 +260,8 @@ export function buildLeaderboard(
       participants,
       scores,
       maxAdvanceLeaders,
-      maxAdvanceFollowers
+      maxAdvanceFollowers,
+      judgeRoles
     );
   }
 
@@ -217,6 +273,57 @@ export function buildLeaderboard(
     normalized,
     judgeRoles
   );
+}
+
+export function attachJudgeBallots(
+  entries: LeaderboardEntry[],
+  scores: ScoreRow[],
+  judges: JudgeDirectoryEntry[],
+  scoringFormat: RoundScoringFormat | null | undefined,
+  judgeRoles: Map<string, RegistrationRole> = new Map()
+): LeaderboardEntry[] {
+  const format = normalizeScoringFormat(scoringFormat);
+  const scoreByKey = new Map<string, ScoreRow>();
+  for (const score of scores) {
+    if (!score.judge_id) continue;
+    scoreByKey.set(`${score.registration_id}:${score.judge_id}`, score);
+  }
+
+  const extraJudges: JudgeDirectoryEntry[] = [];
+  for (const score of scores) {
+    if (!score.judge_id) continue;
+    if (judges.some((judge) => judge.id === score.judge_id)) continue;
+    if (extraJudges.some((judge) => judge.id === score.judge_id)) continue;
+    extraJudges.push({
+      id: score.judge_id,
+      name: "Judge",
+      role: judgeRoles.get(score.judge_id) ?? null,
+    });
+  }
+  const directory = [...judges, ...extraJudges];
+
+  return entries.map((entry) => {
+    const relevant = directory.filter((judge) => {
+      if (format === "crossed_placement") return true;
+      const role = judge.role ?? judgeRoles.get(judge.id) ?? null;
+      if (!role) {
+        return scoreByKey.has(`${entry.registrationId}:${judge.id}`);
+      }
+      return role === entry.role;
+    });
+
+    const judgeBallots: JudgeBallot[] = relevant.map((judge) => {
+      const score = scoreByKey.get(`${entry.registrationId}:${judge.id}`);
+      return {
+        judgeId: judge.id,
+        judgeName: judge.name,
+        score: score ? Number(score.score) : null,
+        advanceVote: score?.advance_vote ?? null,
+      };
+    });
+
+    return { ...entry, judgeBallots };
+  });
 }
 
 export function isFirstCompetitionRound(

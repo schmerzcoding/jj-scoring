@@ -6,10 +6,23 @@ import {
   type LeaderboardEntry,
   type ParticipantRow,
 } from "@/lib/leaderboard";
-import { fetchJudgeRoles, standingsToLeaderboard } from "@/lib/round-actions";
+import {
+  enrichLeaderboardWithBallots,
+  fetchJudgeRoles,
+  standingsToLeaderboard,
+} from "@/lib/round-actions";
 import { normalizeScoringFormat } from "@/lib/scoring-formats";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { AppSupabaseClient } from "@/lib/supabase/client";
 import type { Round } from "@/types/database";
+
+function scoresClient(fallback: AppSupabaseClient): AppSupabaseClient {
+  try {
+    return createAdminClient();
+  } catch {
+    return fallback;
+  }
+}
 
 export async function getAdvancedIdsForRound(
   supabase: AppSupabaseClient,
@@ -42,6 +55,8 @@ export async function getLeaderboardForRoundServer(
     .eq("round_id", round.id)
     .order("rank_in_role");
 
+  const ballotClient = scoresClient(supabase);
+
   if (standings && standings.length > 0) {
     const nameById =
       participants.length > 0
@@ -49,7 +64,11 @@ export async function getLeaderboardForRoundServer(
             participants.map((p) => [p.id, displayName(p)])
           )
         : undefined;
-    return standingsToLeaderboard(standings, nameById, scoringFormat);
+    return enrichLeaderboardWithBallots(
+      ballotClient,
+      round,
+      standingsToLeaderboard(standings, nameById, scoringFormat)
+    );
   }
 
   if (round.status !== "completed") {
@@ -61,14 +80,14 @@ export async function getLeaderboardForRoundServer(
       advancedIds
     );
 
-    const judgeRoles = await fetchJudgeRoles(supabase, round.competition_id);
+    const judgeRoles = await fetchJudgeRoles(ballotClient, round.competition_id);
 
-    const { data: scores } = await supabase
+    const { data: scores } = await ballotClient
       .from("scores")
       .select("registration_id, score, advance_vote, judge_id")
       .eq("round_id", round.id);
 
-    return buildLeaderboard(
+    const entries = buildLeaderboard(
       eligible,
       scores ?? [],
       round.max_advance_leaders,
@@ -76,6 +95,8 @@ export async function getLeaderboardForRoundServer(
       scoringFormat,
       judgeRoles
     );
+
+    return enrichLeaderboardWithBallots(ballotClient, round, entries);
   }
 
   return [];

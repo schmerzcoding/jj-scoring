@@ -1,8 +1,11 @@
 import {
+  attachJudgeBallots,
   buildLeaderboard,
   getEligibleParticipants,
   getPreviousRound,
   displayName,
+  uniqueJudgeColumnNames,
+  type JudgeDirectoryEntry,
   type LeaderboardEntry,
   type ParticipantRow,
 } from "@/lib/leaderboard";
@@ -32,6 +35,7 @@ export function standingsToLeaderboard(
       scoringFormat: normalized,
       yesVotes: standing.yes_votes ?? 0,
       coefficientTotal: Number(standing.coefficient_total ?? 0),
+      judgeBallots: [],
     }))
     .sort((a, b) => {
       if (a.role !== b.role) return a.role.localeCompare(b.role);
@@ -50,6 +54,64 @@ export async function fetchJudgeRoles(
 
   return new Map(
     data?.map((row) => [row.judge_id, row.judge_role as RegistrationRole]) ?? []
+  );
+}
+
+export async function fetchJudgeDirectory(
+  supabase: AppSupabaseClient,
+  competitionId: string
+): Promise<JudgeDirectoryEntry[]> {
+  const { data: assignments } = await supabase
+    .from("competition_judges")
+    .select("judge_id, judge_role")
+    .eq("competition_id", competitionId);
+
+  if (!assignments?.length) return [];
+
+  const ids = assignments.map((row) => row.judge_id);
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, full_name")
+    .in("id", ids);
+
+  const nameById = new Map(
+    (profiles ?? []).map((profile) => [profile.id, profile.full_name ?? "Judge"])
+  );
+  const labels = uniqueJudgeColumnNames(
+    assignments.map((row) => ({
+      id: row.judge_id,
+      fullName: nameById.get(row.judge_id) ?? "Judge",
+    }))
+  );
+  const labelById = new Map(labels.map((row) => [row.id, row.name]));
+
+  return assignments.map((row) => ({
+    id: row.judge_id,
+    name: labelById.get(row.judge_id) ?? "Judge",
+    role: (row.judge_role as RegistrationRole) ?? null,
+  }));
+}
+
+export async function enrichLeaderboardWithBallots(
+  supabase: AppSupabaseClient,
+  round: Round,
+  entries: LeaderboardEntry[]
+): Promise<LeaderboardEntry[]> {
+  const [judgeRoles, directory, scoresResult] = await Promise.all([
+    fetchJudgeRoles(supabase, round.competition_id),
+    fetchJudgeDirectory(supabase, round.competition_id),
+    supabase
+      .from("scores")
+      .select("registration_id, score, advance_vote, judge_id")
+      .eq("round_id", round.id),
+  ]);
+
+  return attachJudgeBallots(
+    entries,
+    scoresResult.data ?? [],
+    directory,
+    round.scoring_format,
+    judgeRoles
   );
 }
 
@@ -85,7 +147,11 @@ export async function fetchLeaderboardForRound(
       const nameById = new Map(
         participants.map((p) => [p.id, displayName(p)])
       );
-      return standingsToLeaderboard(standings, nameById, scoringFormat);
+      return enrichLeaderboardWithBallots(
+        supabase,
+        round,
+        standingsToLeaderboard(standings, nameById, scoringFormat)
+      );
     }
   }
 
@@ -108,7 +174,7 @@ export async function fetchLeaderboardForRound(
     .select("registration_id, score, advance_vote, judge_id")
     .eq("round_id", round.id);
 
-  return buildLeaderboard(
+  const entries = buildLeaderboard(
     eligible,
     scores ?? [],
     round.max_advance_leaders,
@@ -116,6 +182,8 @@ export async function fetchLeaderboardForRound(
     scoringFormat,
     judgeRoles
   );
+
+  return enrichLeaderboardWithBallots(supabase, round, entries);
 }
 
 export async function completeRound(
