@@ -552,6 +552,7 @@ export default async function CompetitionDetailPage({
                 entries={entries}
                 showAdvanced={false}
                 scoringFormat={round.scoring_format ?? "placement"}
+                roundName={round.name}
               />
             ))
           )}

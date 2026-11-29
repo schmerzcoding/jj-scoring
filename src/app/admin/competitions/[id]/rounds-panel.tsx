@@ -368,6 +368,7 @@ function RoundRow({
             entries={entries}
             showAdvanced={round.status === "completed" && !isFinal}
             scoringFormat={round.scoring_format ?? "placement"}
+            roundName={round.name}
           />
         </div>
       )}
@@ -470,6 +471,7 @@ function LeaderboardPreviewModal({
             entries={entries}
             showAdvanced={round.status === "completed" && !isFinal}
             scoringFormat={round.scoring_format ?? "placement"}
+            roundName={round.name}
             emptyMessage="No scores yet for this round."
           />
         </div>

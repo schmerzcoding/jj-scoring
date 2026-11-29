@@ -1,10 +1,14 @@
-import { formatScore } from "@/lib/utils";
+"use client";
+
+import { useState } from "react";
+import { formatScore, cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   isPlacementFormat,
   normalizeScoringFormat,
   placementOrdinal,
 } from "@/lib/scoring-formats";
+import { isFinalRoundName } from "@/lib/rounds";
 import type { JudgeBallot, LeaderboardEntry } from "@/lib/leaderboard";
 import type { RoundScoringFormat } from "@/types/database";
 
@@ -14,6 +18,7 @@ interface LeaderboardProps {
   showAdvanced?: boolean;
   emptyMessage?: string;
   scoringFormat?: RoundScoringFormat;
+  roundName?: string;
 }
 
 export function Leaderboard({
@@ -22,6 +27,7 @@ export function Leaderboard({
   showAdvanced = true,
   emptyMessage = "No scores yet for this round.",
   scoringFormat,
+  roundName,
 }: LeaderboardProps) {
   const leaders = entries.filter((e) => e.role === "leader");
   const followers = entries.filter((e) => e.role === "follower");
@@ -29,6 +35,7 @@ export function Leaderboard({
     scoringFormat ?? entries[0]?.scoringFormat ?? "placement"
   );
   const isPlacement = isPlacementFormat(format);
+  const highlightPodium = isFinalRoundName(roundName);
 
   if (entries.length === 0) {
     return (
@@ -49,6 +56,7 @@ export function Leaderboard({
           showAdvanced={showAdvanced}
           scoringFormat={format}
           isPlacement={isPlacement}
+          highlightPodium={highlightPodium}
         />
         <LeaderboardColumn
           label="Followers"
@@ -56,6 +64,7 @@ export function Leaderboard({
           showAdvanced={showAdvanced}
           scoringFormat={format}
           isPlacement={isPlacement}
+          highlightPodium={highlightPodium}
         />
       </div>
     </div>
@@ -83,6 +92,36 @@ function ballotForJudge(
   return entry.judgeBallots?.find((ballot) => ballot.judgeId === judgeId);
 }
 
+function podiumNameClass(rank: number, highlightPodium: boolean): string {
+  if (!highlightPodium) return "font-medium text-foreground";
+  if (rank === 1) {
+    return "rounded-md bg-gradient-to-r from-amber-200 to-yellow-500 px-2 py-0.5 font-semibold text-amber-950 shadow-sm shadow-amber-900/30 ring-1 ring-amber-100/80";
+  }
+  if (rank === 2) {
+    return "rounded-md bg-gradient-to-r from-zinc-100 to-slate-400 px-2 py-0.5 font-semibold text-zinc-900 shadow-sm shadow-zinc-900/30 ring-1 ring-zinc-50/80";
+  }
+  if (rank === 3) {
+    return "rounded-md bg-gradient-to-r from-amber-700 to-orange-800 px-2 py-0.5 font-semibold text-amber-50 shadow-sm shadow-orange-950/40 ring-1 ring-amber-500/50";
+  }
+  return "font-medium text-foreground";
+}
+
+function CompetitorName({
+  name,
+  rank,
+  highlightPodium,
+}: {
+  name: string;
+  rank: number;
+  highlightPodium: boolean;
+}) {
+  return (
+    <span className={cn("break-words", podiumNameClass(rank, highlightPodium))}>
+      {name}
+    </span>
+  );
+}
+
 function JudgeVoteCell({
   ballot,
   scoringFormat,
@@ -92,6 +131,8 @@ function JudgeVoteCell({
   scoringFormat: RoundScoringFormat;
   isPlacement: boolean;
 }) {
+  const [showCoef, setShowCoef] = useState(false);
+
   if (!ballot || (ballot.score == null && ballot.advanceVote == null)) {
     return <span className="text-muted-foreground">—</span>;
   }
@@ -107,7 +148,13 @@ function JudgeVoteCell({
       ballot.score != null ? `coef ${formatScore(ballot.score)}` : null;
 
     return (
-      <span className="group relative inline-flex cursor-default justify-center">
+      <button
+        type="button"
+        className="group relative inline-flex cursor-pointer justify-center rounded-md px-1 py-0.5"
+        onClick={() => setShowCoef((open) => !open)}
+        aria-expanded={showCoef}
+        aria-label={coef ? `${label}, ${coef}` : label}
+      >
         <span
           className={
             ballot.advanceVote === true
@@ -116,16 +163,20 @@ function JudgeVoteCell({
                 ? "font-semibold text-red-300"
                 : "text-muted-foreground"
           }
-          title={coef ?? undefined}
         >
           {label}
         </span>
         {coef && (
-          <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-950 px-2 py-1 text-[11px] font-medium text-zinc-100 ring-1 ring-border group-hover:block">
+          <span
+            className={cn(
+              "pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-950 px-2 py-1 text-[11px] font-medium text-zinc-100 ring-1 ring-border",
+              showCoef ? "block" : "hidden group-hover:block"
+            )}
+          >
             {coef}
           </span>
         )}
-      </span>
+      </button>
     );
   }
 
@@ -150,12 +201,14 @@ function LeaderboardColumn({
   showAdvanced,
   scoringFormat,
   isPlacement,
+  highlightPodium,
 }: {
   label: string;
   entries: LeaderboardEntry[];
   showAdvanced: boolean;
   scoringFormat: RoundScoringFormat;
   isPlacement: boolean;
+  highlightPodium: boolean;
 }) {
   const judges = judgeColumns(entries);
 
@@ -180,9 +233,11 @@ function LeaderboardColumn({
                       <span className="text-xs font-medium text-muted-foreground">
                         {entry.rankInRole}
                       </span>
-                      <span className="break-words font-medium text-foreground">
-                        {entry.displayName}
-                      </span>
+                      <CompetitorName
+                        name={entry.displayName}
+                        rank={entry.rankInRole}
+                        highlightPodium={highlightPodium}
+                      />
                       {showAdvanced && entry.advanced && (
                         <span className="rounded-full bg-emerald-950/60 px-2 py-0.5 text-xs font-medium text-emerald-300 ring-1 ring-emerald-800/50">
                           Advances
@@ -250,9 +305,11 @@ function LeaderboardColumn({
                     </td>
                     <td className="py-2 pr-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-foreground">
-                          {entry.displayName}
-                        </span>
+                        <CompetitorName
+                          name={entry.displayName}
+                          rank={entry.rankInRole}
+                          highlightPodium={highlightPodium}
+                        />
                         {showAdvanced && entry.advanced && (
                           <span className="rounded-full bg-emerald-950/60 px-2 py-0.5 text-xs font-medium text-emerald-300 ring-1 ring-emerald-800/50">
                             Advances

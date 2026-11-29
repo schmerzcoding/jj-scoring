@@ -217,6 +217,7 @@ export default async function JudgeCompetitionPage({
               entries={entries}
               showAdvanced={round.status === "completed"}
               scoringFormat={round.scoring_format ?? "placement"}
+              roundName={round.name}
             />
           ))}
         </div>
