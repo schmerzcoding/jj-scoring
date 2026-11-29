@@ -40,9 +40,9 @@ export function Leaderboard({
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-surface-overlay p-6 shadow-lg shadow-black/20">
+    <div className="max-w-full min-w-0 overflow-hidden rounded-2xl border border-border bg-surface-overlay p-4 shadow-lg shadow-black/20 sm:p-6">
       <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-      <div className="mt-4 grid gap-8 xl:grid-cols-2">
+      <div className="mt-4 grid min-w-0 gap-8 xl:grid-cols-2">
         <LeaderboardColumn
           label="Leaders"
           entries={leaders}
@@ -160,43 +160,27 @@ function LeaderboardColumn({
   const judges = judgeColumns(entries);
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <h4 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </h4>
       {entries.length === 0 ? (
         <EmptyState title="No participants" compact className="py-2" />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-max border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="sticky left-0 bg-surface-overlay py-2 pr-2 font-medium">
-                  #
-                </th>
-                <th className="sticky left-6 bg-surface-overlay py-2 pr-3 font-medium">
-                  Name
-                </th>
-                {judges.map((judge) => (
-                  <th
-                    key={judge.judgeId}
-                    className="px-1.5 py-2 text-center font-medium"
-                  >
-                    {judge.name}
-                  </th>
-                ))}
-                <th className="py-2 pl-2 text-right font-medium">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((entry) => (
-                <tr key={entry.registrationId} className="border-b border-border/70">
-                  <td className="sticky left-0 bg-surface-overlay py-2 pr-2 text-center font-medium text-muted-foreground">
-                    {entry.rankInRole}
-                  </td>
-                  <td className="sticky left-6 bg-surface-overlay py-2 pr-3">
+        <>
+          <div className="space-y-3 sm:hidden">
+            {entries.map((entry) => (
+              <div
+                key={entry.registrationId}
+                className="rounded-xl border border-border bg-surface-raised/40 p-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-foreground">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {entry.rankInRole}
+                      </span>
+                      <span className="break-words font-medium text-foreground">
                         {entry.displayName}
                       </span>
                       {showAdvanced && entry.advanced && (
@@ -205,52 +189,139 @@ function LeaderboardColumn({
                         </span>
                       )}
                     </div>
-                  </td>
+                  </div>
+                  <div className="shrink-0 text-right text-muted">
+                    <EntryTotals
+                      entry={entry}
+                      scoringFormat={scoringFormat}
+                      isPlacement={isPlacement}
+                    />
+                  </div>
+                </div>
+                {judges.length > 0 && (
+                  <div className="mt-3 grid grid-cols-4 gap-2">
+                    {judges.map((judge) => (
+                      <div key={judge.judgeId} className="min-w-0 text-center">
+                        <p className="truncate text-[10px] font-medium text-muted-foreground">
+                          {judge.name}
+                        </p>
+                        <div className="mt-0.5">
+                          <JudgeVoteCell
+                            ballot={ballotForJudge(entry, judge.judgeId)}
+                            scoringFormat={scoringFormat}
+                            isPlacement={isPlacement}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden min-w-0 max-w-full overflow-x-auto overscroll-x-contain sm:block">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th className="whitespace-nowrap py-2 pr-2 font-medium">#</th>
+                  <th className="py-2 pr-3 font-medium">Name</th>
                   {judges.map((judge) => (
-                    <td key={judge.judgeId} className="px-1.5 py-2 text-center">
-                      <JudgeVoteCell
-                        ballot={ballotForJudge(entry, judge.judgeId)}
+                    <th
+                      key={judge.judgeId}
+                      className="whitespace-nowrap px-1.5 py-2 text-center font-medium"
+                    >
+                      {judge.name}
+                    </th>
+                  ))}
+                  <th className="whitespace-nowrap py-2 pl-2 text-right font-medium">
+                    Total
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry) => (
+                  <tr
+                    key={entry.registrationId}
+                    className="border-b border-border/70"
+                  >
+                    <td className="whitespace-nowrap py-2 pr-2 text-center font-medium text-muted-foreground">
+                      {entry.rankInRole}
+                    </td>
+                    <td className="py-2 pr-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-foreground">
+                          {entry.displayName}
+                        </span>
+                        {showAdvanced && entry.advanced && (
+                          <span className="rounded-full bg-emerald-950/60 px-2 py-0.5 text-xs font-medium text-emerald-300 ring-1 ring-emerald-800/50">
+                            Advances
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    {judges.map((judge) => (
+                      <td key={judge.judgeId} className="px-1.5 py-2 text-center">
+                        <JudgeVoteCell
+                          ballot={ballotForJudge(entry, judge.judgeId)}
+                          scoringFormat={scoringFormat}
+                          isPlacement={isPlacement}
+                        />
+                      </td>
+                    ))}
+                    <td className="whitespace-nowrap py-2 pl-2 text-right text-muted">
+                      <EntryTotals
+                        entry={entry}
                         scoringFormat={scoringFormat}
                         isPlacement={isPlacement}
                       />
                     </td>
-                  ))}
-                  <td className="py-2 pl-2 text-right text-muted">
-                    {scoringFormat === "vote_coefficient" ? (
-                      <>
-                        <div className="font-semibold text-foreground">
-                          {entry.yesVotes} Yes
-                        </div>
-                        <div className="text-xs">
-                          coef {formatScore(entry.coefficientTotal)}
-                        </div>
-                      </>
-                    ) : isPlacement ? (
-                      <>
-                        <div className="font-semibold text-foreground">
-                          avg {formatScore(entry.averageScore)}
-                        </div>
-                        <div className="text-xs">
-                          {entry.judgeCount} judges
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="font-semibold text-foreground">
-                          {formatScore(entry.totalScore)} pts
-                        </div>
-                        <div className="text-xs">
-                          avg {formatScore(entry.averageScore)}
-                        </div>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
+  );
+}
+
+function EntryTotals({
+  entry,
+  scoringFormat,
+  isPlacement,
+}: {
+  entry: LeaderboardEntry;
+  scoringFormat: RoundScoringFormat;
+  isPlacement: boolean;
+}) {
+  if (scoringFormat === "vote_coefficient") {
+    return (
+      <>
+        <div className="font-semibold text-foreground">{entry.yesVotes} Yes</div>
+        <div className="text-xs">coef {formatScore(entry.coefficientTotal)}</div>
+      </>
+    );
+  }
+
+  if (isPlacement) {
+    return (
+      <>
+        <div className="font-semibold text-foreground">
+          avg {formatScore(entry.averageScore)}
+        </div>
+        <div className="text-xs">{entry.judgeCount} judges</div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="font-semibold text-foreground">
+        {formatScore(entry.totalScore)} pts
+      </div>
+      <div className="text-xs">avg {formatScore(entry.averageScore)}</div>
+    </>
   );
 }

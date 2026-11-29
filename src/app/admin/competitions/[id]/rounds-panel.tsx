@@ -421,7 +421,7 @@ function LeaderboardPreviewModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-border bg-surface-overlay p-6 shadow-2xl shadow-black/50"
+        className="max-h-[90vh] w-full max-w-4xl overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-surface-overlay p-4 shadow-2xl shadow-black/50 sm:p-6"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
