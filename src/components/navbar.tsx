@@ -5,7 +5,12 @@ import {
   NavbarMobileMenu,
   type MobileNavItem,
 } from "@/components/navbar-mobile-menu";
-import { isWaddleCupPromoVisible, waddleCupLandingPath } from "@/lib/waddle-cup";
+import {
+  isWaddleCupPromoVisible,
+  waddleCupLandingPath,
+  waddleCupRankingPath,
+} from "@/lib/waddle-cup";
+import { WaddleCupNavMenu } from "@/components/waddle-cup/waddle-cup-nav-menu";
 import { ButtonLink } from "@/components/ui/button";
 import { NavbarShell } from "@/components/navbar-shell";
 import { hasAdminPanelAccess } from "@/lib/admin-access";
@@ -30,6 +35,9 @@ export async function Navbar() {
 
   const displayName = profile?.full_name ?? user?.email ?? "User";
   const waddleCupHref = isWaddleCupPromoVisible() ? waddleCupLandingPath() : null;
+  const waddleCupRankingHref = isWaddleCupPromoVisible()
+    ? waddleCupRankingPath()
+    : null;
 
   const userMenuItems: UserMenuItem[] = [];
 
@@ -52,12 +60,12 @@ export async function Navbar() {
 
   const mobileNavItems: MobileNavItem[] = [];
 
-  if (waddleCupHref) {
-    mobileNavItems.push({
-      kind: "link",
-      href: waddleCupHref,
-      label: "The Waddle Cup",
-    });
+  if (waddleCupHref && waddleCupRankingHref) {
+    mobileNavItems.push(
+      { kind: "heading", label: "The Waddle Cup" },
+      { kind: "link", href: waddleCupHref, label: "Format" },
+      { kind: "link", href: waddleCupRankingHref, label: "2026 Ranking" }
+    );
   }
 
   mobileNavItems.push({ kind: "link", href: "/competitions", label: "Events" });
@@ -113,10 +121,12 @@ export async function Navbar() {
         </Link>
 
         <nav className="ml-auto hidden items-center gap-6 overflow-visible pr-4 sm:flex sm:pr-6 lg:pr-8">
-          {waddleCupHref && (
-            <Link href={waddleCupHref} className={waddleCupNavClass}>
-              The Waddle Cup
-            </Link>
+          {waddleCupHref && waddleCupRankingHref && (
+            <WaddleCupNavMenu
+              formatHref={waddleCupHref}
+              rankingHref={waddleCupRankingHref}
+              className={`${waddleCupNavClass} inline-flex items-center`}
+            />
           )}
           <Link href="/competitions" className={navLinkClass}>
             Events

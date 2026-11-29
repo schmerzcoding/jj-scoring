@@ -31,8 +31,8 @@ import { TicketPurchaseForm } from "@/components/ticket-purchase-form";
 import { TicketCartForm } from "@/components/ticket-cart-form";
 import { CompetitionPaymentForm } from "@/components/competition-payment-form";
 import { CheckoutSuccessSync } from "@/components/checkout-success-sync";
-import { Leaderboard } from "@/components/leaderboard";
-import { getPublishedRoundLeaderboards } from "@/lib/leaderboard-server";
+import { CompetitionResultsTabs } from "@/components/competition-results-tabs";
+import { getCompletedRoundLeaderboards } from "@/lib/leaderboard-server";
 import { canViewPublicCompetitionPage } from "@/lib/competition-access";
 import { isCompetitionEvent } from "@/lib/events";
 import type { ParticipantRow } from "@/lib/leaderboard";
@@ -201,9 +201,8 @@ export default async function CompetitionDetailPage({
     existingRegistration?.status === "approved" &&
     !userHasPaidCompetitionPass(paidTicketPurchases, existingRegistration.role);
 
-  const publishedLeaderboards = await getPublishedRoundLeaderboards(
+  const publishedLeaderboards = await getCompletedRoundLeaderboards(
     supabase,
-    id,
     rounds ?? [],
     participants
   );
@@ -545,16 +544,7 @@ export default async function CompetitionDetailPage({
                 : "Results will appear here once rounds are completed."}
             </p>
           ) : (
-            publishedLeaderboards.map(({ round, entries }) => (
-              <Leaderboard
-                key={round.id}
-                title={round.name}
-                entries={entries}
-                showAdvanced={false}
-                scoringFormat={round.scoring_format ?? "placement"}
-                roundName={round.name}
-              />
-            ))
+            <CompetitionResultsTabs boards={publishedLeaderboards} />
           )}
         </div>
       )}

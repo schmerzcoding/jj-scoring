@@ -122,6 +122,20 @@ function CompetitorName({
   );
 }
 
+function placementAverage(entry: LeaderboardEntry): number {
+  const scores = (entry.judgeBallots ?? [])
+    .map((ballot) => ballot.score)
+    .filter((score): score is number => score != null && Number.isFinite(score));
+  if (scores.length > 0) {
+    return scores.reduce((sum, score) => sum + score, 0) / scores.length;
+  }
+  if (entry.judgeCount > 0) {
+    if (entry.averageScore > 0) return entry.averageScore;
+    return entry.totalScore / entry.judgeCount;
+  }
+  return entry.averageScore;
+}
+
 function JudgeVoteCell({
   ballot,
   scoringFormat,
@@ -249,7 +263,6 @@ function LeaderboardColumn({
                     <EntryTotals
                       entry={entry}
                       scoringFormat={scoringFormat}
-                      isPlacement={isPlacement}
                     />
                   </div>
                 </div>
@@ -290,7 +303,7 @@ function LeaderboardColumn({
                     </th>
                   ))}
                   <th className="whitespace-nowrap py-2 pl-2 text-right font-medium">
-                    Total
+                    {isPlacement ? "Avg" : scoringFormat === "vote_coefficient" ? "Yes" : "Total"}
                   </th>
                 </tr>
               </thead>
@@ -330,7 +343,6 @@ function LeaderboardColumn({
                       <EntryTotals
                         entry={entry}
                         scoringFormat={scoringFormat}
-                        isPlacement={isPlacement}
                       />
                     </td>
                   </tr>
@@ -347,11 +359,9 @@ function LeaderboardColumn({
 function EntryTotals({
   entry,
   scoringFormat,
-  isPlacement,
 }: {
   entry: LeaderboardEntry;
   scoringFormat: RoundScoringFormat;
-  isPlacement: boolean;
 }) {
   if (scoringFormat === "vote_coefficient") {
     return (
@@ -362,23 +372,12 @@ function EntryTotals({
     );
   }
 
-  if (isPlacement) {
-    return (
-      <>
-        <div className="font-semibold text-foreground">
-          avg {formatScore(entry.averageScore)}
-        </div>
-        <div className="text-xs">{entry.judgeCount} judges</div>
-      </>
-    );
-  }
-
   return (
     <>
       <div className="font-semibold text-foreground">
-        {formatScore(entry.totalScore)} pts
+        avg {formatScore(placementAverage(entry))}
       </div>
-      <div className="text-xs">avg {formatScore(entry.averageScore)}</div>
+      <div className="text-xs">{entry.judgeCount} judges</div>
     </>
   );
 }

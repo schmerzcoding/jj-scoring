@@ -3,6 +3,7 @@ import type { Competition } from "@/types/database";
 
 export const WADDLE_CUP_EVENT_NAME = "The Waddle Cup";
 export const WADDLE_CUP_LANDING_PATH = "/waddle-cup";
+export const WADDLE_CUP_RANKING_PATH = "/waddle-cup/2026-ranking";
 
 export type WaddleCupEvents = {
   congress: Competition | null;
@@ -11,6 +12,10 @@ export type WaddleCupEvents = {
 
 export function waddleCupLandingPath(): string {
   return WADDLE_CUP_LANDING_PATH;
+}
+
+export function waddleCupRankingPath(): string {
+  return WADDLE_CUP_RANKING_PATH;
 }
 
 /** Promo block + navbar link — independent of auth and event RLS. */

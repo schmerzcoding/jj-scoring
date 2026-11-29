@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export type MobileNavItem =
   | { kind: "link"; href: string; label: string; highlight?: boolean }
+  | { kind: "heading"; label: string }
   | { kind: "logout"; label: string };
 
 export function NavbarMobileMenu({ items }: { items: MobileNavItem[] }) {
@@ -87,6 +88,17 @@ export function NavbarMobileMenu({ items }: { items: MobileNavItem[] }) {
       {open && (
         <div className="nav-mobile-dropdown absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border border-border bg-surface-overlay py-1 shadow-xl shadow-black/40">
           {items.map((item) => {
+            if (item.kind === "heading") {
+              return (
+                <p
+                  key={`heading-${item.label}`}
+                  className="px-4 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  {item.label}
+                </p>
+              );
+            }
+
             if (item.kind === "link") {
               return (
                 <Link

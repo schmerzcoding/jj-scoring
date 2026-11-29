@@ -210,7 +210,7 @@ export async function completeRound(
 
   const { data: scores } = await supabase
     .from("scores")
-    .select("registration_id, score, judge_id")
+    .select("registration_id, score, advance_vote, judge_id")
     .eq("round_id", round.id);
 
   const leaderboard = buildLeaderboard(

@@ -22,6 +22,8 @@ export type Achievement = {
   rankInRole: number;
   advanced: boolean;
   totalScore: number;
+  averageScore: number;
+  judgeCount: number;
   yesVotes: number;
   coefficientTotal: number;
   scoringFormat: Round["scoring_format"];
@@ -76,6 +78,8 @@ function buildAchievement(
     rankInRole: standing.rank_in_role,
     advanced: standing.advanced,
     totalScore: Number(standing.total_score),
+    averageScore: Number(standing.average_score),
+    judgeCount: standing.judge_count ?? 0,
     yesVotes: standing.yes_votes ?? 0,
     coefficientTotal: Number(standing.coefficient_total ?? 0),
     scoringFormat,

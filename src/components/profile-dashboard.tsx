@@ -229,8 +229,13 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
           </>
         ) : (
           <>
-            Rank #{achievement.rankInRole} · {formatScore(achievement.totalScore)}{" "}
-            pts
+            Rank #{achievement.rankInRole} · avg{" "}
+            {formatScore(
+              achievement.averageScore ||
+                (achievement.judgeCount > 0
+                  ? achievement.totalScore / achievement.judgeCount
+                  : achievement.totalScore)
+            )}
           </>
         )}
       </p>

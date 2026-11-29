@@ -19,18 +19,23 @@ export function UserAvatar({
   name,
   avatarUrl,
   size = "md",
+  className,
 }: {
   name: string;
   avatarUrl?: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
+  className?: string;
 }) {
   const sizeClasses = {
     sm: "h-8 w-8 text-xs",
     md: "h-16 w-16 text-lg",
     lg: "h-24 w-24 text-2xl",
+    xl: "h-32 w-32 text-3xl sm:h-36 sm:w-36",
   };
 
-  const className = `${sizeClasses[size]} shrink-0 overflow-hidden rounded-full bg-brand-950 font-semibold text-brand-300 ring-2 ring-brand-800/50`;
+  const resolvedClassName = `${sizeClasses[size]} shrink-0 overflow-hidden rounded-full bg-brand-950 font-semibold text-brand-300 ${
+    className ?? "ring-2 ring-brand-800/50"
+  }`;
 
   if (avatarUrl) {
     return (
@@ -38,13 +43,13 @@ export function UserAvatar({
       <img
         src={avatarUrl}
         alt={name}
-        className={`${className} object-cover`}
+        className={`${resolvedClassName} object-cover`}
       />
     );
   }
 
   return (
-    <div className={`${className} flex items-center justify-center`}>
+    <div className={`${resolvedClassName} flex items-center justify-center`}>
       {initials(name) || "?"}
     </div>
   );

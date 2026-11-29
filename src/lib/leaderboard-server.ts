@@ -128,3 +128,33 @@ export async function getPublishedRoundLeaderboards(
 
   return results;
 }
+
+export async function getCompletedRoundLeaderboards(
+  supabase: AppSupabaseClient,
+  allRounds: Round[],
+  participants: ParticipantRow[] = []
+) {
+  const client = scoresClient(supabase);
+  const rounds = [...allRounds]
+    .filter(
+      (round) =>
+        round.status === "completed" || round.leaderboard_published === true
+    )
+    .sort((a, b) => a.order_index - b.order_index);
+
+  if (!rounds.length) return [];
+
+  const results = [];
+  for (const round of rounds) {
+    const entries = await getLeaderboardForRoundServer(
+      client,
+      round,
+      allRounds,
+      participants
+    );
+    if (entries.length === 0) continue;
+    results.push({ round, entries });
+  }
+
+  return results;
+}
