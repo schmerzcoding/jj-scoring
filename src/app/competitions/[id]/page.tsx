@@ -535,7 +535,7 @@ export default async function CompetitionDetailPage({
 
       {isCompetition &&
         (hasPublishedRounds || hasCompletedRounds || publishedLeaderboards.length > 0) && (
-        <div className="space-y-6">
+        <div id="results" className="scroll-mt-24 space-y-6">
           <h2 className="text-xl font-semibold text-foreground">Results</h2>
           {publishedLeaderboards.length === 0 ? (
             <p className="text-sm text-muted">

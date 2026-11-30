@@ -1,7 +1,9 @@
 import Image from "next/image";
 import { UserAvatar } from "@/components/avatar-upload";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ButtonLink } from "@/components/ui/button";
 import { BRAND_ASSETS } from "@/lib/brand";
+import { waddleCupEventPath } from "@/lib/waddle-cup";
 import type { WaddleCupRankedDancer, WaddleCupRanking } from "@/lib/waddle-cup-ranking";
 import { cn } from "@/lib/utils";
 
@@ -164,6 +166,22 @@ export function WaddleCupRanking({ ranking }: { ranking: WaddleCupRanking | null
               <FullList label="Leaders" dancers={ranking.leaders} />
               <FullList label="Followers" dancers={ranking.followers} />
             </div>
+          </section>
+
+          <section className="waddle-cup-ranking__breakdown" aria-labelledby="scoreboard-breakdown-heading">
+            <h2 id="scoreboard-breakdown-heading" className="waddle-cup-ranking__breakdown-title">
+              Full Scoreboard Breakdown
+            </h2>
+            <p className="waddle-cup-ranking__breakdown-copy">
+              See every round in detail — judge placements, Yes/No votes, and how
+              each dancer moved from prelims through the final.
+            </p>
+            <ButtonLink
+              href={`${waddleCupEventPath(ranking.competitionId)}#results`}
+              size="md"
+            >
+              View scoreboard
+            </ButtonLink>
           </section>
         </>
       )}

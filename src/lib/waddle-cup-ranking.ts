@@ -11,6 +11,7 @@ export type WaddleCupRankedDancer = {
 };
 
 export type WaddleCupRanking = {
+  competitionId: string;
   competitionName: string;
   leaders: WaddleCupRankedDancer[];
   followers: WaddleCupRankedDancer[];
@@ -121,6 +122,7 @@ export async function fetchWaddleCup2026Ranking(): Promise<WaddleCupRanking | nu
   if (leaders.length === 0 && followers.length === 0) return null;
 
   return {
+    competitionId: competition.id,
     competitionName: competition.name,
     leaders,
     followers,
