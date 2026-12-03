@@ -13,6 +13,12 @@ export function isPlacementFormat(format: RoundScoringFormat | null | undefined)
   return normalized === "placement" || normalized === "crossed_placement";
 }
 
+export function isCrossedPlacementFormat(
+  format: RoundScoringFormat | null | undefined
+): boolean {
+  return normalizeScoringFormat(format) === "crossed_placement";
+}
+
 export function scoringFormatLabel(format: RoundScoringFormat | null | undefined): string {
   const normalized = normalizeScoringFormat(format);
   switch (normalized) {

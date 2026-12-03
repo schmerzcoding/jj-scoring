@@ -4,17 +4,29 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ProfileSummary } from "@/components/profile-dashboard";
+import { AskFeedbackButton } from "@/components/ask-feedback-button";
 import { ProfileEditModal } from "./profile-edit-modal";
+import type {
+  CompetitorFeedbackItem,
+  FeedbackCompetitionOption,
+  JudgeFeedbackScore,
+} from "@/lib/judge-feedback";
 import type { Profile } from "@/types/database";
 
 export function ProfileHeader({
   userId,
   email,
   profile,
+  feedbackCompetitions,
+  feedbackRequests,
+  feedbackScore,
 }: {
   userId: string;
   email: string;
   profile: Profile;
+  feedbackCompetitions: FeedbackCompetitionOption[];
+  feedbackRequests: CompetitorFeedbackItem[];
+  feedbackScore: JudgeFeedbackScore | null;
 }) {
   const [editOpen, setEditOpen] = useState(false);
 
@@ -30,6 +42,10 @@ export function ProfileHeader({
         avatarUrl={profile.avatar_url}
         action={
           <div className="flex flex-wrap gap-2">
+            <AskFeedbackButton
+              competitions={feedbackCompetitions}
+              requests={feedbackRequests}
+            />
             <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
               Edit profile
             </Button>
@@ -41,6 +57,17 @@ export function ProfileHeader({
           </div>
         }
       />
+
+      {feedbackScore && (
+        <p className="mt-3 text-sm text-muted">
+          Your private feedback score:{" "}
+          <span className="font-medium text-foreground">
+            {feedbackScore.average.toFixed(1)} / 5
+          </span>{" "}
+          ({feedbackScore.ratingCount} rating
+          {feedbackScore.ratingCount === 1 ? "" : "s"}) — only you can see this.
+        </p>
+      )}
 
       {editOpen && (
         <ProfileEditModal

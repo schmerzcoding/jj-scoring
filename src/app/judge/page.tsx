@@ -4,6 +4,10 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
 import { formatEventDateRange } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  fetchJudgeFeedbackScore,
+  fetchJudgeIncomingRequests,
+} from "@/lib/judge-feedback";
 
 export default async function JudgeDashboard() {
   const supabase = await createClient();
@@ -21,10 +25,16 @@ export default async function JudgeDashboard() {
 
   if (profile?.role !== "judge" && profile?.role !== "admin") redirect("/");
 
-  const { data: assignments } = await supabase
-    .from("competition_judges")
-    .select("*, competition:competitions(*)")
-    .eq("judge_id", user.id);
+  const [{ data: assignments }, incoming, feedbackScore] = await Promise.all([
+    supabase
+      .from("competition_judges")
+      .select("*, competition:competitions(*)")
+      .eq("judge_id", user.id),
+    fetchJudgeIncomingRequests(user.id, supabase),
+    fetchJudgeFeedbackScore(user.id, supabase),
+  ]);
+
+  const pendingRequests = incoming.filter((row) => row.status === "pending");
 
   return (
     <div className="space-y-8">
@@ -33,7 +43,45 @@ export default async function JudgeDashboard() {
         <p className="mt-1 text-muted">
           Score participants in your assigned competitions.
         </p>
+        {feedbackScore && (
+          <p className="mt-3 text-sm text-muted">
+            Your private feedback score:{" "}
+            <span className="font-medium text-foreground">
+              {feedbackScore.average.toFixed(1)} / 5
+            </span>{" "}
+            ({feedbackScore.ratingCount} rating
+            {feedbackScore.ratingCount === 1 ? "" : "s"}) — only you can see this.
+          </p>
+        )}
       </div>
+
+      {incoming.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold text-foreground">Feedback requests</h2>
+          <div className="grid gap-3">
+            {incoming.map((row) => (
+              <Link
+                key={row.id}
+                href={`/judge/feedback/${row.id}`}
+                className="flex items-center justify-between rounded-2xl border border-border bg-surface-overlay p-5 transition-colors hover:border-brand-800/40"
+              >
+                <div>
+                  <p className="font-medium text-foreground">{row.dancerName}</p>
+                  <p className="mt-1 text-sm text-muted">
+                    {row.competitionName} · {row.dancerRole}
+                  </p>
+                </div>
+                <span className="text-xs capitalize text-muted">{row.status}</span>
+              </Link>
+            ))}
+          </div>
+          {pendingRequests.length > 0 && (
+            <p className="text-xs text-muted">
+              Feedback is optional. You can reply, skip, or leave a request waiting.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-4">
         {assignments?.length === 0 && (

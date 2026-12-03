@@ -351,6 +351,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      judge_feedback_requests: {
+        Row: {
+          id: string;
+          competition_id: string;
+          requester_id: string;
+          registration_id: string;
+          judge_id: string;
+          status: Database["public"]["Enums"]["feedback_request_status"];
+          feedback_text: string | null;
+          submitted_at: string | null;
+          rating: number | null;
+          rated_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          competition_id: string;
+          requester_id: string;
+          registration_id: string;
+          judge_id: string;
+          status?: Database["public"]["Enums"]["feedback_request_status"];
+          feedback_text?: string | null;
+          submitted_at?: string | null;
+          rating?: number | null;
+          rated_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          competition_id?: string;
+          requester_id?: string;
+          registration_id?: string;
+          judge_id?: string;
+          status?: Database["public"]["Enums"]["feedback_request_status"];
+          feedback_text?: string | null;
+          submitted_at?: string | null;
+          rating?: number | null;
+          rated_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       ticket_types: {
         Row: {
           id: string;
@@ -569,6 +611,7 @@ export type Database = {
         | "open_level";
       ticket_purchase_status: "pending" | "paid" | "refunded";
       ticket_pass_type: "standard" | "social_pass" | "jj_pass" | "full_pass";
+      feedback_request_status: "pending" | "completed" | "declined";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -599,6 +642,8 @@ export type TicketPurchaseStatus =
   Database["public"]["Enums"]["ticket_purchase_status"];
 export type TicketPaymentMethod =
   Database["public"]["Enums"]["ticket_payment_method"];
+export type FeedbackRequestStatus =
+  Database["public"]["Enums"]["feedback_request_status"];
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Competition = Database["public"]["Tables"]["competitions"]["Row"];
@@ -608,6 +653,8 @@ export type Registration = Database["public"]["Tables"]["registrations"]["Row"];
 export type CompetitionJudge =
   Database["public"]["Tables"]["competition_judges"]["Row"];
 export type Score = Database["public"]["Tables"]["scores"]["Row"];
+export type JudgeFeedbackRequest =
+  Database["public"]["Tables"]["judge_feedback_requests"]["Row"];
 export type TicketType = Database["public"]["Tables"]["ticket_types"]["Row"];
 export type CheckoutSession =
   Database["public"]["Tables"]["checkout_sessions"]["Row"];

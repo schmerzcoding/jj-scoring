@@ -4,6 +4,10 @@ import { isAdminRole } from "@/lib/auth";
 import { fetchProfileCompetitionData } from "@/lib/profile-stats";
 import { fetchProfileTickets } from "@/lib/profile-tickets";
 import {
+  fetchCompetitorFeedbackState,
+  fetchJudgeFeedbackScore,
+} from "@/lib/judge-feedback";
+import {
   AchievementsSection,
   EnrollmentsSection,
   HistorySection,
@@ -29,9 +33,11 @@ export default async function ProfilePage() {
   if (isAdminRole(profile.role)) redirect("/admin");
   if (profile.role === "assistant") redirect("/assistant");
 
-  const [competitionData, ticketData] = await Promise.all([
+  const [competitionData, ticketData, feedbackState, feedbackScore] = await Promise.all([
     fetchProfileCompetitionData(supabase, user.id),
     fetchProfileTickets(supabase, user.id),
+    fetchCompetitorFeedbackState(user.id, supabase),
+    fetchJudgeFeedbackScore(user.id, supabase),
   ]);
 
   return (
@@ -40,6 +46,9 @@ export default async function ProfilePage() {
         userId={user.id}
         email={user.email ?? ""}
         profile={profile}
+        feedbackCompetitions={feedbackState.competitions}
+        feedbackRequests={feedbackState.requests}
+        feedbackScore={feedbackScore}
       />
 
       <MyEventsSection
