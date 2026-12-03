@@ -195,9 +195,9 @@ export function AskFeedbackModal({
                 <div>
                   <p className="mb-2 text-sm text-muted">
                     {selected.reachedCrossedPlacement
-                      ? `You reached a crossed-placement round, so you can ask ${
+                      ? `You can ask ${selected.role} judges who scored you earlier, and ${
                           selected.role === "follower" ? "leader" : "follower"
-                        } judges who scored you there.`
+                        } judges from the final.`
                       : `You can ask ${selected.role} judges who scored you in this competition.`}
                   </p>
                   <ul className="divide-y divide-border rounded-xl border border-border">
@@ -207,7 +207,12 @@ export function AskFeedbackModal({
                         className="flex items-center justify-between gap-3 px-4 py-3"
                       >
                         <div>
-                          <p className="font-medium text-foreground">{judge.name}</p>
+                          <p className="font-medium text-foreground">
+                            {judge.name}{" "}
+                            <span className="font-normal capitalize text-muted">
+                              ({judge.role})
+                            </span>
+                          </p>
                           {judge.status && (
                             <p className="text-xs text-muted">{statusLabel(judge.status)}</p>
                           )}

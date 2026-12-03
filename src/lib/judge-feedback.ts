@@ -10,6 +10,7 @@ import type {
 export type FeedbackJudgeOption = {
   id: string;
   name: string;
+  role: RegistrationRole;
   requested: boolean;
   status: FeedbackRequestStatus | null;
 };
@@ -61,11 +62,24 @@ function feedbackClient(fallback?: AppSupabaseClient): AppSupabaseClient {
   }
 }
 
-export function eligibleJudgeRoleForCompetitor(
-  competitorRole: RegistrationRole,
-  reachedCrossedPlacement: boolean
-): RegistrationRole {
-  return reachedCrossedPlacement ? oppositeRole(competitorRole) : competitorRole;
+export function isEligibleJudgeForCompetitor(args: {
+  competitorRole: RegistrationRole;
+  judgeRole: RegistrationRole;
+  reachedCrossedPlacement: boolean;
+  scoredInCrossedRound: boolean;
+  scoredInSameRoleRound: boolean;
+}): boolean {
+  if (args.judgeRole === args.competitorRole && args.scoredInSameRoleRound) {
+    return true;
+  }
+  if (
+    args.reachedCrossedPlacement &&
+    args.judgeRole === oppositeRole(args.competitorRole) &&
+    args.scoredInCrossedRound
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export async function fetchJudgeFeedbackScore(
@@ -185,34 +199,47 @@ export async function fetchCompetitorFeedbackState(
     const reachedCrossedPlacement = dancerScores.some((score) =>
       crossedRoundIds.has(score.round_id)
     );
-    const wantedRole = eligibleJudgeRoleForCompetitor(
-      registration.role,
-      reachedCrossedPlacement
+    const scoredInCrossedBy = new Set(
+      dancerScores
+        .filter((score) => crossedRoundIds.has(score.round_id))
+        .map((score) => score.judge_id)
     );
-
-    const relevantScores = reachedCrossedPlacement
-      ? dancerScores.filter((score) => crossedRoundIds.has(score.round_id))
-      : dancerScores.filter((score) => !crossedRoundIds.has(score.round_id));
-
-    const scoredBy = new Set(relevantScores.map((score) => score.judge_id));
+    const scoredInSameRoleRoundBy = new Set(
+      dancerScores
+        .filter((score) => !crossedRoundIds.has(score.round_id))
+        .map((score) => score.judge_id)
+    );
 
     const judges = (assignments ?? [])
       .filter(
         (assignment) =>
           assignment.competition_id === registration.competition_id &&
-          assignment.judge_role === wantedRole &&
-          scoredBy.has(assignment.judge_id)
+          isEligibleJudgeForCompetitor({
+            competitorRole: registration.role,
+            judgeRole: assignment.judge_role,
+            reachedCrossedPlacement,
+            scoredInCrossedRound: scoredInCrossedBy.has(assignment.judge_id),
+            scoredInSameRoleRound: scoredInSameRoleRoundBy.has(
+              assignment.judge_id
+            ),
+          })
       )
       .map((assignment) => {
         const prior = existingByJudge.get(assignment.judge_id);
         return {
           id: assignment.judge_id,
           name: nameById.get(assignment.judge_id) ?? "Judge",
+          role: assignment.judge_role as RegistrationRole,
           requested: Boolean(prior),
           status: prior?.status ?? null,
         };
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => {
+        if (a.role !== b.role) {
+          return a.role === registration.role ? -1 : 1;
+        }
+        return a.name.localeCompare(b.name);
+      });
 
     if (judges.length === 0) continue;
 
